@@ -2,22 +2,71 @@
 
 ## Project
 
-Minidemo web app. <!-- TODO: one paragraph: what it does, who it is for. -->
+Browser demo for a cleaning company's supervisor and customers. Customers request a booking move or a
+scope change (duration, tasks). The supervisor sees the situation, gets cleaners ranked with Finnish
+explanations, and handles the exception where nobody meets the hard constraints. Separate demo
+environment: fictional data only, no real personal data, no connections to real company systems.
 
-**Stack:** TODO <!-- e.g. React + Vite + TypeScript, Vitest, Playwright -->
+The full approved project plan (decisions, research, phases, folder layout) is in
+`docs/PROJECT-PLAN.md`. Read it before planning any phase.
 
-**Commands** (the hooks run lint/typecheck/test from `.claude/workflow.config.json`; keep both in sync):
+**Stack:** Next.js (App Router) + TypeScript, Server Actions, zod, Tailwind CSS, Supabase (Postgres,
+Auth email + password, RLS), Vitest, Playwright (one optional E2E test), `date-fns` + `@date-fns/tz`.
+Deploy: Vercel + a separate free Supabase project used only for this demo. Node 22 LTS (`engines`).
+
+**Commands** (the hooks run lint/typecheck/test from `.claude/workflow.config.json`; keep both in sync).
+Filled in by plan 001 (scaffold):
 
 | Task       | Command |
 |------------|---------|
-| Install    | `TODO`  |
-| Dev server | `TODO`  |
-| Lint       | `TODO`  |
-| Typecheck  | `TODO`  |
-| Tests      | `TODO`  |
-| Build      | `TODO`  |
+| Install    | `TODO (001)` |
+| Dev server | `TODO (001)` |
+| Lint       | `TODO (001)` |
+| Typecheck  | `TODO (001)` |
+| Tests      | `TODO (001)` |
+| DB tests   | `TODO (002)`, `supabase test db` (needs Docker) |
+| Build      | `TODO (001)` |
 
-<!-- TODO: add a short "Layout" section (main folders and what lives where) once the app exists. -->
+### Layout (by business domain)
+
+- `src/app/`: thin routes only, Finnish URLs (`/kirjaudu`, `/asiakas`, `/tyonjohto`, `/tyonjohto/pyynnot/[id]`).
+- `src/features/<domain>/`: `auth`, `bookings`, `change-requests`, `matching`, `assignment`, `demo`.
+  Each holds its own components, actions, queries, zod schemas and domain constants.
+- `src/shared/`: `supabase/` clients, `time/` Helsinki helpers, `ui/` generic components.
+- `supabase/`: migrations, `seed.sql`, pgTAP tests. No manual changes in the Supabase dashboard.
+- Rules: a feature imports from `shared/` and from another feature's `index.ts` only.
+  `features/matching/` is pure TypeScript: no Supabase, no React, no I/O.
+
+### Key decisions (details and reasons in `docs/PROJECT-PLAN.md`)
+
+- **Language:** UI in Finnish. Code, identifiers and comments in English. README.md and KUVAUS.md in Finnish.
+- **Time:** everything in Europe/Helsinki. Weeks are ISO Monday to Sunday. Shifts use `tstzrange`.
+- **Roles:** `supervisor` | `customer`, stored in `app_metadata.role` (read from the JWT in middleware).
+  RLS helpers `is_supervisor()` and `my_customer_id()`. The app always queries as the logged-in user;
+  no service-role key at runtime. Customers never see cleaner data.
+- **Urgency** is computed at read time from `min(original start, requested start) - now`:
+  advance (24 h or more), short notice (under 24 h), in progress (started; stretch goal).
+- **Hard constraints:** available (weekly availability or reserve slot, no absence), no overlapping
+  shift, 30 min travel buffer on both sides when the area differs, required skills (from tasks),
+  required site qualifications, hours rules below.
+- **Hours:** `contract_minutes_per_week` per cleaner plus `HARD_WEEKLY_CAP_MINUTES` = 48 h.
+  Over contract hours inside a reserve slot is allowed with no penalty (consent to extra work).
+  Over contract hours without reserve, or over 48 h, is a near-match that needs a supervisor override
+  with a reason. The fairness score never applies to reserve volunteers.
+- **Qualifications** (`hygieniapassi`, `turvallisuusselvitys`, `tyoturvallisuuskortti`,
+  `rokotussuoja_48`) are a hard constraint separate from skills. Vaccination is stored only as yes/no.
+- **Soft scoring** weights depend on the urgency tier. Every candidate gets a Finnish explanation.
+- **Exception actions:** propose the 3 nearest qualifying slots (customer picks one, which auto-assigns),
+  override with a mandatory reason, or reject with a mandatory reason. All go to `audit_log`.
+- **Double booking** is prevented by a `btree_gist` exclusion constraint. All assignments go through the
+  `assign_shift` RPC in one transaction; a `23P01` conflict becomes a friendly message.
+- **Seed** is `seed_demo(now)`, relative to now. The supervisor's "Palauta demodata" calls `reset_demo()`.
+
+## Writing style
+
+- **No emojis and no em or en dashes** anywhere: code, comments, UI text, docs, commit messages.
+  Use a comma, colon, parentheses or "to" (for ranges) instead.
+- Keep it simple and readable over clever. Every decision must be explainable in an interview.
 
 ---
 
@@ -37,7 +86,7 @@ Minidemo web app. <!-- TODO: one paragraph: what it does, who it is for. -->
 | Phase | Command | Session | Produces |
 |-------|---------|---------|----------|
 | 1. Plan | `/plan <what>` | A | `docs/plans/NNN-slug.md`, approved by the user |
-| 2. Implement | `/implement NNN` | A | code, changelog entry, commit |
+| 2. Implement | `/implement NNN` | A | code, **hands-on checkpoint with the user**, changelog entry, commit |
 | 3. Tests | `/write-tests NNN` | **new session B** | tests, mutation checks, commit |
 | 4. Review | `/review NNN` | **new session C** | `## Review` with a verdict |
 | Fix (if needed) | `/fix NNN` | any session except C | fixes, then `/review NNN` again in a **new** session |
@@ -48,6 +97,14 @@ Minidemo web app. <!-- TODO: one paragraph: what it does, who it is for. -->
 - At the end of each phase, tell the user exactly which command to run next and whether it
   needs a new session.
 - A change is **done** only when the review verdict is **Approved**.
+- After an Approved review, ask the user before merging the feature branch into `main` locally,
+  so the next plan starts from `main`.
+
+### Build phases (one plan each, in this order)
+
+001 scaffold, 002 DB + RLS + seed, 003 matching logic, 004 auth + customer view,
+005 supervisor view, 006 exception handling, 007 README/KUVAUS + deploy. Stretch goals
+(in-progress split, auto-approval) only after 007 is Approved.
 
 ### Small changes
 
