@@ -145,10 +145,37 @@ Sign-up check: `POST {API_URL}/auth/v1/signup` with the publishable key returns 
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->
+Unit tests (Vitest). AC1 to AC4 and AC7 to AC9 are command runs or manual checks for the review, not unit tests.
+
+`src/shared/supabase/health.test.ts` (AC5, injected fake `fetch`):
+- AC5: 200 response returns `{ ok: true }`.
+- AC5: requests `GET {url}/auth/v1/health` with the `apikey` header set to the key.
+- AC5: 500 response returns `{ ok: false }` with a Finnish message starting "Tietokantaan ei saada yhteyttä".
+- AC5: 401 response (wrong key) returns `{ ok: false }` with the Finnish message.
+- AC5: `fetch` rejects (network error): resolves to `{ ok: false }` with the Finnish message, does not throw.
+- AC5 edge: `fetch` never answers: resolves to `{ ok: false }` after `timeoutMs` instead of hanging.
+
+`src/shared/env.test.ts` (AC6, pure `parseEnv`):
+- AC6: valid URL and key are accepted and returned.
+- AC6: missing URL throws an error naming `NEXT_PUBLIC_SUPABASE_URL`.
+- AC6: empty-string URL throws naming `NEXT_PUBLIC_SUPABASE_URL`.
+- AC6: malformed URL (`not-a-url`) throws naming `NEXT_PUBLIC_SUPABASE_URL`.
+- AC6: missing key throws naming `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- AC6: empty-string key throws naming `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- AC6 edge: both missing: the error names both variables.
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| AC5: returns { ok: true } for a 200 response | `health.ts`: `if (response.ok)` to `if (!response.ok)` | Yes (got ok: false) | Yes |
+| AC5: requests the Auth health endpoint with the apikey header | `health.ts`: path `/auth/v1/health` to `/auth/v1/status` | Yes (URL mismatch) | Yes |
+| AC5: Finnish failure message for a 500 response | `health.ts`: always `return { ok: true }` | Yes (ok was true) | Yes |
+| AC5: does not throw when fetch rejects | `health.ts`: `catch` rethrows the error | Yes (rejected) | Yes |
+| AC5 edge: failure after timeoutMs when the server never answers | `health.ts`: removed `signal: AbortSignal.timeout(timeoutMs)` | Yes (test timed out) | Yes |
+| AC6: accepts a valid URL and key | `env.ts`: return `{}` instead of `result.data` | Yes (got {}) | Yes |
+| AC6: throws naming the URL variable when malformed | `env.ts`: `z.url()` to `z.string().min(1)` | Yes (did not throw) | Yes |
+| AC6: throws naming the key variable when empty | `env.ts`: key `z.string().min(1)` to `z.string()` | Yes (did not throw) | Yes |
+| AC6 edge: names both variables when both are missing | `env.ts`: message uses `names[0]` instead of `names.join(', ')` | Yes (only one name) | Yes |
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
