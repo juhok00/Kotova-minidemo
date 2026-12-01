@@ -13,3 +13,18 @@ dist/
 build/
 coverage/
 .DS_Store
+
+# Next.js / TypeScript
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+*.pem
+npm-debug.log*
+
+# Vercel
+.vercel
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/

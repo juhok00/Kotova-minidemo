@@ -15,18 +15,22 @@ Auth email + password, RLS), Vitest, Playwright (one optional E2E test), `date-f
 Deploy: Vercel + a separate free Supabase project used only for this demo. Node 22 LTS (`engines`).
 Supabase CLI is an npm dev dependency: always run it as `npx supabase ...` (no global install).
 
-**Commands** (the hooks run lint/typecheck/test from `.claude/workflow.config.json`; keep both in sync).
-Filled in by plan 001 (scaffold):
+**Commands** (the hooks run lint/typecheck/test from `.claude/workflow.config.json`; keep both in sync):
 
 | Task       | Command |
 |------------|---------|
-| Install    | `TODO (001)` |
-| Dev server | `TODO (001)` |
-| Lint       | `TODO (001)` |
-| Typecheck  | `TODO (001)` |
-| Tests      | `TODO (001)` |
-| DB tests   | `TODO (002)`, `npx supabase test db` (needs Docker) |
-| Build      | `TODO (001)` |
+| Install    | `npm install` |
+| Local DB   | `npm run db:start` / `npm run db:stop` / `npm run db:reset` (Docker must be running) |
+| Dev server | `npm run dev` (needs `.env.local`, see `.env.example`) |
+| Lint       | `npm run lint` |
+| Typecheck  | `npm run typecheck` |
+| Tests      | `npm test` |
+| DB tests   | `npm run db:test` (pgTAP, from plan 002; needs the local DB running, not run by the hook) |
+| Format     | `npm run format` |
+| Build      | `npm run build` |
+
+Next.js 16 differs from older versions (e.g. `middleware.ts` is now `src/proxy.ts`). Read the bundled
+docs in `node_modules/next/dist/docs/` before writing Next.js code (see `AGENTS.md`).
 
 ### Layout (by business domain)
 
@@ -34,7 +38,7 @@ Filled in by plan 001 (scaffold):
 - `src/features/<domain>/`: `auth`, `bookings`, `change-requests`, `matching`, `assignment`, `demo`.
   Each holds its own components, actions, queries, zod schemas and domain constants.
 - `src/shared/`: `supabase/` clients, `time/` Helsinki helpers, `ui/` generic components.
-- `supabase/`: migrations, `seed.sql`, pgTAP tests. No manual changes in the Supabase dashboard.
+- `supabase/`: `config.jsonc`, migrations, `seed.sql`, pgTAP tests. No manual changes in the Supabase dashboard.
 - Rules: a feature imports from `shared/` and from another feature's `index.ts` only.
   `features/matching/` is pure TypeScript: no Supabase, no React, no I/O.
 
@@ -42,7 +46,7 @@ Filled in by plan 001 (scaffold):
 
 - **Language:** UI in Finnish. Code, identifiers and comments in English. README.md and KUVAUS.md in Finnish.
 - **Time:** everything in Europe/Helsinki. Weeks are ISO Monday to Sunday. Shifts use `tstzrange`.
-- **Roles:** `supervisor` | `customer`, stored in `app_metadata.role` (read from the JWT in middleware).
+- **Roles:** `supervisor` | `customer`, stored in `app_metadata.role` (read from the JWT in `src/proxy.ts`, the Next 16 name for middleware).
   RLS helpers `is_supervisor()` and `my_customer_id()`. The app always queries as the logged-in user;
   no service-role key at runtime. Customers never see cleaner data.
 - **Urgency** is computed at read time from `min(original start, requested start) - now`:

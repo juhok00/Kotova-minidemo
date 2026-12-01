@@ -39,7 +39,7 @@ Vaccination status is health data (a GDPR special category). The demo therefore 
 4. **Tasks map to required skills** through a TS constant in `features/matching/tasks.ts`, for example `ikkunanpesu` needs `ikkunat`.
 5. **The `assign_shift` RPC** runs in one transaction. It cancels the original shift, inserts the new one (the same cleaner is allowed), updates the request and writes the audit log. It catches `23P01` (exclusion violation) and returns a typed error, so the UI can show "Siivooja ehdittiin varata, ehdokkaat päivitetty".
 6. **In the MVP, customers cannot request a change** on a booking that has already started (the in-progress tier is a stretch goal), is cancelled or done, or already has an open request. The UI tells them why.
-7. **The role lives in `app_metadata.role`.** Users cannot edit it, and middleware reads it from the JWT without a DB query. RLS uses the SQL helpers `is_supervisor()` and `my_customer_id()`.
+7. **The role lives in `app_metadata.role`.** Users cannot edit it, and the proxy (`src/proxy.ts`, formerly middleware) reads it from the JWT without a DB query. RLS uses the SQL helpers `is_supervisor()` and `my_customer_id()`.
 8. **The app always queries as the logged-in user,** so RLS really applies. No service-role key is used at runtime. `reset_demo()` is a `security definer` RPC that refuses anyone who is not a supervisor.
 9. **Customers never see cleaner data** (privacy). They see "Siivooja vahvistettu" and the time. Site experience already gets a soft-score bonus ("kohde tuttu"). Two items go on the extensions list in KUVAUS: graded experience (the bonus grows with the number of completed shifts at the site) and a customer's preferred cleaner as an extra soft bonus.
 10. **The seed is a SQL function, `seed_demo(now)`.** It builds every row from offsets relative to `now()` in Europe/Helsinki, so the short-notice scenarios are really under 24 h away. Both `supabase/seed.sql` and `reset_demo()` call it. Demo auth users are created once: through seed.sql locally, and with `scripts/create-demo-users.ts` for the hosted project. Reset also restores the demo passwords, so one evaluator cannot lock the others out.
@@ -59,7 +59,7 @@ Each estimate covers the implement session only. The test and review sessions ad
 | 001 | Scaffold | Next.js App Router with TS and Tailwind, ESLint, Vitest, Supabase CLI as an npm dev dependency (`supabase`, run with `npx supabase`) and `npx supabase init`, `@supabase/ssr` clients, `.env.example`; fill in the lint, typecheck and test commands in `.claude/workflow.config.json` and in the CLAUDE.md table | 2 to 3 h |
 | 002 | DB, RLS and seed | Migrations (tables, `btree_gist` exclusion constraint, RLS policies, helpers), `assign_shift`, `reset_demo`, `seed_demo`; pgTAP tests for overlap and RLS via `npx supabase test db`; qualification research write-up | 6 to 8 h |
 | 003 | Matching logic | `features/matching/`: urgency, hard constraints, the hours model above, per-tier scoring weights, Finnish explanations, near-matches with violation text, alternative slots. Pure functions only | 5 to 6 h |
-| 004 | Auth and customer view | Login page with demo-fill buttons, middleware role routing, `/asiakas`: sites, bookings, request form (zod), statuses, slot picking | 5 to 6 h |
+| 004 | Auth and customer view | Login page with demo-fill buttons, role routing in `src/proxy.ts`, `/asiakas`: sites, bookings, request form (zod), statuses, slot picking | 5 to 6 h |
 | 005 | Supervisor view | `/tyonjohto`: urgency queue, day timeline per cleaner, request detail with ranked candidates, assignment through the RPC with conflict handling, reset button | 7 to 9 h |
 | 006 | Exception handling | Near-match list, propose 3 slots (status `awaiting_customer`), override with a reason, reject with a reason (shown to the customer), audit entries | 4 to 6 h |
 | 007 | Delivery | README (fi), KUVAUS (fi), manual test checklist, optional Playwright happy path, deploy to Vercel and hosted Supabase, keep-alive workflow | 3 to 5 h |
@@ -85,10 +85,10 @@ src/
     assignment/      assign, override, reject, propose slots (calls the RPCs), audit display: actions.ts, components/
     demo/            reset button and action
   shared/
-    supabase/        server.ts, client.ts, middleware.ts
+    supabase/        server.ts, client.ts, session.ts (proxy session refresh), health.ts
     time/            Helsinki helpers, ISO weeks
     ui/              generic components (Button, Badge, Card)
-  middleware.ts
+  proxy.ts         (Next 16 name for middleware)
 supabase/ config.toml, migrations/*.sql, seed.sql, tests/*.sql (pgTAP)
 scripts/create-demo-users.ts
 tests/e2e/ (Playwright, optional)
