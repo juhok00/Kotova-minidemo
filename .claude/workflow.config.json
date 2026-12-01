@@ -1,0 +1,12 @@
+{
+  "baseBranch": "main",
+  "commands": {
+    "lint": "",
+    "typecheck": "",
+    "test": ""
+  },
+  "commandTimeoutSeconds": 300,
+  "maxConsecutiveStopBlocks": 3,
+  "testFileGlobs": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "tests/**", "e2e/**"],
+  "nonCodeGlobs": ["**/*.md", "docs/**", ".claude/**", ".gitignore", ".env.example"]
+}

@@ -1,0 +1,15 @@
+# Claude workflow state (per machine)
+.claude/state/
+.claude/settings.local.json
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Dependencies & build
+node_modules/
+dist/
+build/
+coverage/
+.DS_Store
