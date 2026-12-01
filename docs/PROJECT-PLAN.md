@@ -56,8 +56,8 @@ Each estimate covers the implement session only. The test and review sessions ad
 | # | Plan | Contents | Est. |
 |---|---|---|---|
 | 0 | (no plan, docs and config only) | Update CLAUDE.md with the stack, decisions, writing style and commands; add the checkpoint step to `implement.md` | 0.5 h |
-| 001 | Scaffold | Next.js App Router with TS and Tailwind, ESLint, Vitest, Supabase CLI init, `@supabase/ssr` clients, `.env.example`; fill in the lint, typecheck and test commands in `.claude/workflow.config.json` and in the CLAUDE.md table | 2 to 3 h |
-| 002 | DB, RLS and seed | Migrations (tables, `btree_gist` exclusion constraint, RLS policies, helpers), `assign_shift`, `reset_demo`, `seed_demo`; pgTAP tests for overlap and RLS via `supabase test db`; qualification research write-up | 6 to 8 h |
+| 001 | Scaffold | Next.js App Router with TS and Tailwind, ESLint, Vitest, Supabase CLI as an npm dev dependency (`supabase`, run with `npx supabase`) and `npx supabase init`, `@supabase/ssr` clients, `.env.example`; fill in the lint, typecheck and test commands in `.claude/workflow.config.json` and in the CLAUDE.md table | 2 to 3 h |
+| 002 | DB, RLS and seed | Migrations (tables, `btree_gist` exclusion constraint, RLS policies, helpers), `assign_shift`, `reset_demo`, `seed_demo`; pgTAP tests for overlap and RLS via `npx supabase test db`; qualification research write-up | 6 to 8 h |
 | 003 | Matching logic | `features/matching/`: urgency, hard constraints, the hours model above, per-tier scoring weights, Finnish explanations, near-matches with violation text, alternative slots. Pure functions only | 5 to 6 h |
 | 004 | Auth and customer view | Login page with demo-fill buttons, middleware role routing, `/asiakas`: sites, bookings, request form (zod), statuses, slot picking | 5 to 6 h |
 | 005 | Supervisor view | `/tyonjohto`: urgency queue, day timeline per cleaner, request detail with ranked candidates, assignment through the RPC with conflict handling, reset button | 7 to 9 h |
@@ -102,11 +102,11 @@ Rules:
 - The test sessions write unit tests next to the code they cover (`*.test.ts`).
 
 ## Prerequisites for the user
-- Install the Supabase CLI: `brew install supabase/tap/supabase`. It is not installed yet; Docker is.
+- Supabase CLI comes from npm as a project dev dependency (`npx supabase ...`), so no Homebrew install is needed (Homebrew failed on outdated Command Line Tools). Only Docker is required, and it is installed.
 - Before plan 007: create a free Supabase project and a Vercel account linked to the GitHub repo. You do this yourself.
 
 ## Verification
-- **Every plan:** lint, typecheck and `npm test` (the Stop hook runs these), plus `npm run build`. From plan 002 on, also `supabase test db`. The hands-on checkpoint runs in the browser against the local Supabase stack.
+- **Every plan:** lint, typecheck and `npm test` (the Stop hook runs these), plus `npm run build`. From plan 002 on, also `npx supabase test db`. The hands-on checkpoint runs in the browser against the local Supabase stack.
 - **After 006,** an end-to-end manual run on a fresh `supabase db reset`:
   - customer 1 cannot see customer 2's data;
   - all four seeded scenarios behave as the brief describes;

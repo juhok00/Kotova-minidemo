@@ -13,6 +13,7 @@ The full approved project plan (decisions, research, phases, folder layout) is i
 **Stack:** Next.js (App Router) + TypeScript, Server Actions, zod, Tailwind CSS, Supabase (Postgres,
 Auth email + password, RLS), Vitest, Playwright (one optional E2E test), `date-fns` + `@date-fns/tz`.
 Deploy: Vercel + a separate free Supabase project used only for this demo. Node 22 LTS (`engines`).
+Supabase CLI is an npm dev dependency: always run it as `npx supabase ...` (no global install).
 
 **Commands** (the hooks run lint/typecheck/test from `.claude/workflow.config.json`; keep both in sync).
 Filled in by plan 001 (scaffold):
@@ -24,7 +25,7 @@ Filled in by plan 001 (scaffold):
 | Lint       | `TODO (001)` |
 | Typecheck  | `TODO (001)` |
 | Tests      | `TODO (001)` |
-| DB tests   | `TODO (002)`, `supabase test db` (needs Docker) |
+| DB tests   | `TODO (002)`, `npx supabase test db` (needs Docker) |
 | Build      | `TODO (001)` |
 
 ### Layout (by business domain)
