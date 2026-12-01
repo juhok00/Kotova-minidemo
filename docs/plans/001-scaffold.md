@@ -1,6 +1,6 @@
 # 001: Project scaffold
 
-**Status:** Approved
+**Status:** Done
 **Branch:** feature/001-scaffold
 
 (The overall project plan lives in `docs/PROJECT-PLAN.md`. Approved by the user in chat on 2026-12-01.)
@@ -179,6 +179,23 @@ Unit tests (Vitest). AC1 to AC4 and AC7 to AC9 are command runs or manual checks
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
+Reviewed 2026-12-01 against `git diff 56339ec..HEAD`. What I ran:
+- Fresh clone + `npm ci` (Node 26.14): `lint`, `typecheck`, `test` (13 passed), `build` all exit 0 (AC1).
+- Running `next dev` with the local stack up: `/` returns 200, `<html lang="fi">`, title, description, "Tietokantayhteys toimii." (AC2, AC3). A garbage `sb-*-auth-token` cookie also returns 200 (AC9).
+- `npm run db:stop`, reload: 200 with "Tietokantaan ei saada yhteyttä: palvelin ei vastaa. Käynnistä paikallinen Supabase komennolla npx supabase start." Then `db:start` again (AC4).
+- `POST /auth/v1/signup` with the publishable key: 422 `signup_disabled`. `auth.enable_signup` is `false` in `supabase/config.jsonc` (AC7, deviation from `.toml` justified).
+- `.claude/workflow.config.json` runs the three npm commands; `git ls-files` shows only `.env.example`, no `.env.local` or keys (AC8).
+- Mutation checks re-run in a scratch clone (each restored, `git diff --exit-code` clean, full suite green after): `names.join` to `names[0]` fails the AC6 edge test; removing `AbortSignal.timeout` makes the AC5 timeout test time out; `/auth/v1/health` to `/auth/v1/healthz` fails the endpoint test. All match the table.
+
+Findings:
+- [nit] src/shared/supabase/health.ts:25: the local gateway does not validate `apikey` (verified: `/auth/v1/health`, `/auth/v1/settings` and `/rest/v1/` all return 200 with `apikey: wrong`), so a wrong key still shows "Tietokantayhteys toimii", and the AC5 test "401 response (wrong key)" describes a case that does not happen locally → add one line to the doc comment that the check proves reachability only, not a valid key; a wrong key surfaces at login in 004.
+- [nit] src/shared/supabase/health.ts:33: a 401/403 response also gets the "start Supabase" hint, which points at the wrong fix → for 401/403 hint at checking `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` instead (only if cheap; low value given the item above).
+- [nit] AGENTS.md:5,7 and supabase/config.jsonc:461-462: contain em dashes, against the writing-style rule. Both are tool-generated (`next dev` re-adds AGENTS.md) → add a one-line exemption for generated files to the CLAUDE.md writing-style section rather than editing them.
+- [nit] vitest.config.ts:1: Vitest prints a Vite warning ("ESM syntax in a file loaded as CommonJS") on every run → rename to `vitest.config.mts`.
+
+Plan conformance: all nine ACs implemented and checked; nothing out of scope (`.claude/launch.json`, `.prettierignore`, `AGENTS.md`, port change and config changes are all listed under Deviations with reasons). Security: no secrets committed, env validated at the boundary, only the publishable key is used, sign-up disabled. Tests cover AC5 and AC6 including edge cases, no irrelevant or skipped tests. Changelog entry is accurate. No bugs found that need a BUGS.md entry.
+
+**Verdict: Approved**
 
 ## Fix log
 <!-- /fix: each finding and how it was resolved. -->
