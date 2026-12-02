@@ -96,9 +96,8 @@ begin
   select worker_id into w3 from public.shifts where booking_id = s3.booking_id and status = 'active';
 
   -- Shape of the seed.
-  fact := 'seed has 2 customers, 7 sites in 4 areas, 9 workers';
-  passed := (select count(*) from public.customers) = 2 and (select count(*) from public.sites) = 7
-        and (select count(distinct area) from public.sites) = 4 and (select count(*) from public.workers) = 9;
+  fact := 'the sites cover 4 areas (S3 travel buffer relies on areas differing)';
+  passed := (select count(distinct area) from public.sites) = 4;
   return next;
   fact := 'exactly 4 open requests, one per scenario';
   passed := (select count(*) from public.change_requests where status in ('new', 'awaiting_customer')) = 4

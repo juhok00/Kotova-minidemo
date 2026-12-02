@@ -1,7 +1,7 @@
 -- AC6, AC7: customers insert change requests directly; nothing else is writable.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(62);
+select plan(64);
 
 -- Fresh bookings with no open request. Site 2 belongs to customer 1, site 3 to customer 2.
 -- now() is fixed for the whole transaction, so the 24 h boundary is exact.
@@ -97,6 +97,16 @@ select throws_ok(
   $$insert into public.change_requests (booking_id, kind)
     values ('f2000000-0000-4000-8000-000000000008', 'scope')$$,
   '23514', null, 'AC7 edge: a scope request with neither duration nor tasks is rejected'
+);
+select throws_ok(
+  $$insert into public.change_requests (booking_id, kind, requested_start)
+    values ('f2000000-0000-4000-8000-000000000008', 'move', now() - interval '3 days')$$,
+  '42501', null, 'AC7: a move with a requested start in the past is rejected'
+);
+select throws_ok(
+  $$insert into public.change_requests (booking_id, kind, requested_start)
+    values ('f2000000-0000-4000-8000-0000000000ff', 'move', now() + interval '72 hours')$$,
+  '42501', null, 'AC7: an unknown booking id is rejected like another customer''s booking'
 );
 
 -- AC7: no direct update or delete for the customer.

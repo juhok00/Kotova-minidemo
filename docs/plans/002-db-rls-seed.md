@@ -193,6 +193,7 @@ AC1, AC12 and AC13 are review checks (command run, curl, doc read), per the test
 - AC6 urgency: booking start `now() + 48 h`, requested start `now() + 72 h` gives `advance`; booking start `now() + 23 h 59 min` gives `short_notice`; booking exactly `now() + 24 h` gives `advance` (boundary, `< 24 h` only); booking at `now() + 48 h` with requested start `now() + 10 h` (earlier than the booking) gives `short_notice`.
 - AC6: a `scope` request with only `requested_duration_minutes` succeeds.
 - AC7 rejected: another customer's booking (`42501`); a booking that has started (`42501`); a `cancelled` booking (`42501`); a second open request on the same booking (`23505`); setting `status` (`42501`, column not granted); setting `customer_id` to another customer (`42501`); a `move` without `requested_start` (`23514`); an unknown task value (`23514`); edge: a `scope` with neither duration nor tasks (`23514`).
+- AC7 rejected (after the fix): a `move` with a `requested_start` in the past (`42501`); an unknown booking id (`42501`, the same as another customer's booking, so existence is not revealed).
 - AC7: `update` and `delete` on every domain table fail with `42501` for both customer and supervisor; edge: direct `insert` into `shifts` and `bookings` fails for the supervisor.
 
 **AC8, AC9: `assign_shift`** (`04_assign_shift.test.sql`, own fixtures 60 days ahead so seed shifts cannot interfere)
@@ -204,10 +205,11 @@ AC1, AC12 and AC13 are review checks (command run, curl, doc read), per the test
 - AC8 edge: a request in `awaiting_customer` can be assigned.
 - AC9 conflict: worker with an overlapping active shift gives `{ok: false, error: "conflict"}`; old shift still active, no new shift for the booking, booking range and tasks unchanged, request still `new` with no `decided_at`; one `assign_conflict` audit row.
 - AC9 errors: unknown request id gives `request_not_found`; an already approved request and a `rejected` request give `request_not_open`; unknown worker id gives `worker_not_found`.
+- AC9 (after the fix): a request on a `cancelled` booking and a request on a booking that has already started give `booking_not_open`; neither booking gets an active shift and both requests stay `new`. The requested ranges are in the clean fixture days, so only the booking state can cause the error.
 - AC9: a customer calling it raises `42501`; edge: an authenticated user with no role also raises `42501`.
 
 **AC10: seed scenarios** (`05_seed_scenarios.test.sql`, `seed_demo` called as postgres with: a weekday morning, 23:50 (rounds past midnight), an evening reset (18:20), the Friday before the spring DST change (scenario 4 lands on the change day), the Friday before the autumn DST change, and `now()`). For each timestamp:
-- Counts: 2 customers, 7 sites, 9 workers; 4 areas; exactly 4 open requests, all customer-created scenario requests.
+- The sites cover 4 areas (the travel buffer in S3 depends on areas differing); exactly 4 open requests, all customer-created scenario requests. (The static customer, site and worker counts were dropped after review: static data.)
 - S1: booking at site 1 on D+3 09:00 to 12:00 Helsinki with an active shift; `move` request to D+4 13:00, `advance`. A worker with `hygieniapassi` and the skills is available (weekly pattern covers the new range, no absence, no overlapping shift) and has a past shift at site 1. A worker without `hygieniapassi` is otherwise available. A worker has an absence covering the new range.
 - S2: booking at site 2 starts at or after T+4 h, inside 07:00 to 17:00 Helsinki, under 24 h after `p_now`, lasts 2 h, has an active shift; `scope` request to 180 min, `short_notice`. The assigned worker has no other active shift overlapping start to start+3 h 30 min, has the skills, and stays at or under contract minutes in that ISO week with the extension.
 - S3: booking at site 3 starts at or after T+5 h, inside working hours, under 24 h, lasts 2 h; `scope` to 180 min, `short_notice`. The assigned worker's next active shift starts exactly 75 min after the original end, at a site in a different area. Another worker has a reserve slot covering the extended range, the skills, no overlap or absence, and is already above contract minutes in that ISO week.
@@ -234,8 +236,12 @@ AC1, AC12 and AC13 are review checks (command run, curl, doc read), per the test
 | AC9: one assign_conflict audit row | conflict handler logs `assigned` instead | Yes | Yes |
 | AC10: S3 next shift 75 min after the original end, other area | seed: Timo's next shift 45 min later (`3 h 45 min`) | Yes: for all 6 reset times | Yes |
 | AC11: demo password and app_metadata restored | `reset_demo`: `perform ensure_demo_users()` to `null` | Yes: both tests | Yes |
+| AC7: a move with a requested start in the past is rejected (after fix) | insert policy: dropped the `requested_start > now()` line | Yes: no exception, and the row count test also failed | Yes |
+| AC7: an unknown booking id is rejected like another customer's booking (after fix) | trigger: back to `raise ... using errcode = '23503'` | Yes: caught 23503, wanted 42501 | Yes |
+| AC9: a request on a cancelled booking gives booking_not_open (after fix) | `assign_shift`: `status <> 'scheduled'` to `false` | Yes: returned ok true, plus the no-shift check | Yes |
+| AC9: a request on a booking that has started gives booking_not_open (after fix) | `assign_shift`: `lower(during) <= now()` to `false` | Yes: returned ok true, plus the no-shift check | Yes |
 
-Each mutation was applied to the migration file, followed by `supabase db reset` and the one test file, then `git checkout` and `git diff --exit-code`. A final `db reset` and full `npm run db:test` (312 tests) passed afterwards.
+Each mutation was applied to the migration file, followed by `supabase db reset` and the one test file, then `git checkout` and `git diff --exit-code`. A final `db reset` and full `npm run db:test` (312 tests) passed afterwards. The four checks marked "after fix" were done the same way after commit `1ffeec1`; a final `db reset` and full `npm run db:test` (317 tests) passed afterwards, and application code is identical to `1ffeec1`.
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->

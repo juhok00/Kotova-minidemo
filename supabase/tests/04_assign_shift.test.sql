@@ -1,7 +1,7 @@
 -- AC8, AC9: assign_shift moves the work in one transaction, or changes nothing.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(30);
 
 -- Seeded scenario 2 (scope request at site 2), captured before adding fixtures at site 2.
 create temp table s2 as
@@ -32,6 +32,15 @@ from fx, (values
   ('f3000000-0000-4000-8000-000000000006', interval '4 days 10 hours', interval '4 days 12 hours')
 ) as v(id, s, e);
 
+-- Bookings that are no longer open: one cancelled (site 2), one that started an hour ago (site 2, no shift).
+insert into public.bookings (id, site_id, during, tasks, status)
+select 'f3000000-0000-4000-8000-000000000007', 'b0000000-0000-4000-8000-000000000002',
+       tstzrange(day0 + interval '6 days 10 hours', day0 + interval '6 days 12 hours'), array['perussiivous'], 'cancelled'
+from fx;
+insert into public.bookings (id, site_id, during, tasks, status) values
+  ('f3000000-0000-4000-8000-000000000008', 'b0000000-0000-4000-8000-000000000002',
+   tstzrange(now() - interval '1 hour', now() + interval '1 hour'), array['perussiivous'], 'scheduled');
+
 -- Current shifts: worker 1 holds bookings 1, 2, 4 and 6; worker 4 holds 3; worker 6 holds 5 (the blocker).
 insert into public.shifts (id, worker_id, booking_id, during)
 select v.sid::uuid, v.wid::uuid, b.id, b.during
@@ -58,7 +67,11 @@ from fx, (values
   -- R4: move booking 4 to 15:00 to 17:00, which overlaps worker 6's shift 16:00 to 18:00.
   ('f5000000-0000-4000-8000-000000000004', 'f3000000-0000-4000-8000-000000000004', 'move', interval '3 days 15 hours', null, null),
   -- R5: already rejected.
-  ('f5000000-0000-4000-8000-000000000005', 'f3000000-0000-4000-8000-000000000006', 'move', interval '5 days 10 hours', null, null)
+  ('f5000000-0000-4000-8000-000000000005', 'f3000000-0000-4000-8000-000000000006', 'move', interval '5 days 10 hours', null, null),
+  -- R6: move the cancelled booking to a free slot.
+  ('f5000000-0000-4000-8000-000000000006', 'f3000000-0000-4000-8000-000000000007', 'move', interval '6 days 14 hours', null, null),
+  -- R7: move the started booking to a free slot.
+  ('f5000000-0000-4000-8000-000000000007', 'f3000000-0000-4000-8000-000000000008', 'move', interval '5 days 14 hours', null, null)
 ) as v(id, bid, kind, st, dur, tasks);
 
 update public.change_requests set status = 'awaiting_customer' where id = 'f5000000-0000-4000-8000-000000000003';
@@ -85,6 +98,10 @@ insert into res values
   ('missing_request', public.assign_shift('f5000000-0000-4000-8000-0000000000ff', 'e0000000-0000-4000-8000-000000000002'));
 insert into res values
   ('rejected', public.assign_shift('f5000000-0000-4000-8000-000000000005', 'e0000000-0000-4000-8000-000000000002'));
+insert into res values
+  ('cancelled_booking', public.assign_shift('f5000000-0000-4000-8000-000000000006', 'e0000000-0000-4000-8000-000000000002'));
+insert into res values
+  ('started_booking', public.assign_shift('f5000000-0000-4000-8000-000000000007', 'e0000000-0000-4000-8000-000000000002'));
 insert into res values
   ('missing_worker', public.assign_shift('f5000000-0000-4000-8000-000000000004', 'e0000000-0000-4000-8000-0000000000ff'));
 
@@ -224,6 +241,17 @@ select is((select r->>'error' from res where name = 'rejected'), 'request_not_op
           'AC9: a rejected request gives request_not_open');
 select is((select r->>'error' from res where name = 'missing_worker'), 'worker_not_found',
           'AC9: an unknown worker gives worker_not_found');
+select is((select r from res where name = 'cancelled_booking'), '{"ok": false, "error": "booking_not_open"}'::jsonb,
+          'AC9: a request on a cancelled booking gives booking_not_open');
+select is((select r from res where name = 'started_booking'), '{"ok": false, "error": "booking_not_open"}'::jsonb,
+          'AC9: a request on a booking that has started gives booking_not_open');
+select ok(
+  not exists (select 1 from public.shifts
+              where booking_id in ('f3000000-0000-4000-8000-000000000007', 'f3000000-0000-4000-8000-000000000008'))
+  and (select bool_and(status = 'new' and decided_at is null) from public.change_requests
+       where id in ('f5000000-0000-4000-8000-000000000006', 'f5000000-0000-4000-8000-000000000007')),
+  'AC9: after booking_not_open no shift exists for the booking and the request is still new'
+);
 
 select * from finish();
 rollback;
