@@ -1,6 +1,6 @@
 # 002: Database, RLS and demo seed
 
-**Status:** Approved
+**Status:** Done
 **Branch:** feature/002-db-rls-seed
 
 (Approved by the user in chat on 2026-12-02.)
@@ -268,3 +268,24 @@ Fixed on 2026-12-02 by a session that neither implemented nor reviewed 002.
 - [nit] tests/05_seed_scenarios.test.sql:99, static seed sizes asserted: not changed here, because test changes belong to the test session. **Test change needed:** drop that fact (or keep only the 4 areas part).
 
 Ran after the fix: `db:reset` (ok), `db:types` (generated file unchanged), `db:test` (312 passed), lint, typecheck and `npm test` (13 passed). No new bugs noticed.
+
+## Review (re-review after fix)
+<!-- Phase 4, second pass by a session that wrote neither the code, the tests nor the fix. -->
+
+Checked on 2026-12-02 against `51bb7a3..fccb968` (full diff read). Ran: lint, typecheck, `npm test` (13 passed), build (ok), `db:reset` twice in a row (ok), `db:types` (regenerated file identical to the committed one), `db:test` (317 passed, no skipped tests). AC12: curl sign-in for the three demo users returns a JWT with the expected `app_metadata` (role, and `customer_id` for customers); a wrong password gives `invalid_credentials`. AC13 unchanged since the first review.
+
+Earlier findings, all resolved and verified in the code and tests:
+- [should-fix] past `requested_start`: rls.sql:74 now requires `requested_start is null or requested_start > now()`; covered by "AC7: a move with a requested start in the past is rejected".
+- [nit] unknown booking id: functions.sql:28 leaves `customer_id` null, so RLS gives the same `42501`; covered by "AC7: an unknown booking id is rejected like another customer's booking".
+- [nit] `assign_shift` booking state: functions.sql:117 returns `booking_not_open` for a cancelled or started booking; covered by the two AC9 `booking_not_open` tests plus the "no shift, request still new" check.
+- [nit] `v_s3_day` recomputation: functions.sql:347 now derives it from `v_s3_start`.
+- [nit] static seed sizes: the test now asserts only the 4 areas the S3 travel buffer relies on.
+
+Mutation checks re-run by this session: dropping the `requested_start > now()` line from the insert policy fails "AC7: a move with a requested start in the past is rejected" (and the no-rows check); removing `or lower(v_booking.during) <= now()` from `assign_shift` fails "AC9: a request on a booking that has started gives booking_not_open" (and the no-shift check). Both restored with `git checkout`, `git diff --exit-code` clean, then `db reset` and full `db:test` (317) passed.
+
+New findings (none blocking):
+- [nit] supabase/migrations/20261202000003_functions.sql:121: `booking_not_open` checks the booking's current start, but not the requested start. A `move` to an earlier time that stays open until that time has passed is still assigned, placing the booking and shift in the past. Supervisor only, and 006's UI will normally not offer it. → Also return `booking_not_open` (or a `requested_start_past` code) when `v_start <= now()`, or make 006's plan state that the caller checks it.
+- [nit] supabase/migrations/20261202000001_schema.sql:130: the kind check allows a `scope` request to carry `requested_start`, and `assign_shift` then moves the booking, so "scope" can silently be a move too. → Add `and requested_start is null` to the `scope` branch, or document that a scope request may also move the start.
+- [nit] CHANGELOG.md:14: the "Fixed" entry describes fixes to functionality that is itself unreleased (#002 is still under Added). → Fold it into the #002 "Added" entry, or keep it if the project prefers recording review fixes separately.
+
+**Verdict: Approved**
