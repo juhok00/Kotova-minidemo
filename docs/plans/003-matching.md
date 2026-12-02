@@ -189,10 +189,82 @@ Rejected alternative: doing matching in SQL. TS is easier to test, explain and u
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->
+Time helpers (`src/shared/time/helsinki.test.ts`, support for AC4, AC8, AC12):
+- `helsinkiLocal` gives the right instant in winter (UTC+2) and summer (UTC+3), and `24:00` is the next local midnight.
+- `addHelsinkiDays` keeps the local clock across the March and October DST changes.
+- `isoWeekdayInHelsinki` uses the Helsinki day (Sunday 23.30 local is 7 even when UTC is still Sunday, Monday 00.30 local is 1 while UTC is Sunday).
+- `isoWeekRangeInHelsinki` returns Monday 00.00 to next Monday 00.00 local, also for a DST week (167 h or 169 h long).
+- `formatHelsinkiClock` gives `9.45` and `13.00`.
+
+Matching (`src/features/matching/*.test.ts`):
+- AC1: in progress when now equals the start and after it; short notice at 23 h 59 min; advance at exactly 24 h; a requested start earlier than the original (under 24 h) makes it short notice; a later requested start does not change an advance tier.
+- AC2: sorting a mixed list gives in progress, short notice, advance, earliest `affectedStart` first inside a tier.
+- AC3: move only (new start, same duration and tasks); duration only (same start); tasks only; both null keeps the booking; required skills are the union, without duplicates, for several tasks.
+- AC4: range exactly filling a window passes; one minute past the window end fails with `unavailable`; wrong weekday fails; passes in the last week of March and October with a Sunday window (DST day) and a window on the next Monday; one minute outside a window but fully inside a reserve slot passes; a reserve slot covering only part of the range does not help; an overlapping absence gives `absent` with `Poissa: loma`, an empty reason gives `Poissa`; an absence that only touches the range does not.
+- AC5: overlapping shift gives `overlap` with its start and area in the text; a shift that touches start or end does not; the booking's own shift overlapping the range is ignored.
+- AC6: different area, gaps 29 min before and after give `travel_buffer` (texts name the clock and gap); 30 and 31 min do not; same area with 0 min gap does not; the booking's own shift is ignored.
+- AC7: several missing skills named in one text (`ikkunat, keittiö`); missing qualification uses the label; no required skills or qualifications passes.
+- AC8: week total counts only shifts of the ISO week of the range start (Sunday shift before a Monday range not counted); a shift crossing Sunday midnight into the range week counts only its part after Monday 00.00; own booking shift not counted; equal to contract passes; one minute above contract without reserve gives `over_contract`; above contract inside reserve is eligible; equal to 48 h passes inside reserve; above 48 h inside reserve gives `over_weekly_cap`; `weekMinutes` includes the new range.
+- AC9: eligible vs near-match split; `overridable` per code; `canOverride` false when one violation is not overridable; near-match order (overridable first, then fewer violations, then score); all workers near-matches gives an empty eligible list.
+- AC10: scores for each tier match the weights table (fairness partial value, familiarity only for past shifts at the site, continuity, reserve); reserve volunteer with a high week total gets no fairness and is not ranked below on that; contract 0 gives no fairness and no crash; equal scores sorted by name then id; same input twice gives equal output, and input order does not matter.
+- AC11: `Nykyinen siivooja`, `Kohde tuttu (1 aiempi käynti)` vs `(3 aiempaa käyntiä)`, `Ilmoittautunut reserviin`, `Lisätyö, ilmoittautunut reserviin, 22/20 h`, `Tunteja tällä viikolla 6/30 h`, over contract and over cap texts with decimal comma (`1,5 h`); near-match explanation starts with violation texts; every output string scanned for em/en dashes and non-empty.
+- AC12: at most 3 slots, all the requested duration, on the 30 min grid, start at or after 07.00 and end by 21.00 Helsinki, within 3 calendar days, not before now + 2 h, not equal to the requested start, nearest first with earlier on ties, `bestWorkerId` is the top eligible for that slot; empty list when no worker can ever qualify.
+- AC13: the four seed scenarios with a fixed `now`, as described in AC13.
+- AC14: checked by the reviewer (temporary import plus lint), not a unit test.
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| AC1 exactly 24 h is advance | `urgency.ts`: `< SHORT_NOTICE_LIMIT_MS` to `<=` | yes | yes |
+| AC1 requested start earlier counts | `urgency.ts`: ignore `requestedStart` (`Infinity`) | yes | yes |
+| AC1 in_progress when now equals start | `urgency.ts`: `>=` to `>` | yes | yes |
+| AC2 queue order | `urgency.ts`: reverse `affectedStart` order | yes | yes |
+| AC3 tasks change | `request.ts`: always `booking.tasks` | yes | yes |
+| AC3 move keeps duration | `request.ts`: always `booking.range.start` | yes | yes |
+| AC3 skills union without duplicates | `tasks.ts`: drop the `Set` | yes | yes |
+| AC4 other weekday does not count | `constraints.ts`: weekday check to `true` | yes | yes |
+| AC4 reserve slot covers range | `constraints.ts`: drop the `!inReserve` guard | yes | yes |
+| AC4 overlapping absence | `constraints.ts`: absence lookup never matches | yes | yes |
+| AC4 empty absence reason | `explain.ts`: always `Poissa: <reason>` | yes | yes |
+| AC5 touching shifts | `ranges.ts`: `<` to `<=` in `rangesOverlap` | yes | yes |
+| AC5 own booking shift ignored | `constraints.ts`: keep the booking's own shift | yes | yes |
+| AC5 overlapping shift | `constraints.ts`: never push `overlap` | yes | yes |
+| AC6 30 min gap is fine | `constraints.ts`: `< TRAVEL_BUFFER_MINUTES` to `<=` | yes | yes |
+| AC6 same area needs no buffer | `constraints.ts`: drop the same-area skip | yes | yes |
+| AC6 previous shift text | `constraints.ts`: side always `after` | yes | yes |
+| AC7 missing skills | `constraints.ts`: never push `missing_skill` | yes | yes |
+| AC7 missing qualification | `constraints.ts`: never push `missing_qualification` | yes | yes |
+| AC8 only the ISO week counts | `hours.ts`: clip to all time instead of the week | yes | yes |
+| AC8 own booking not counted | `hours.ts`: keep the booking's own shift | yes | yes |
+| AC8 above contract in reserve | `hours.ts`: drop `!inReserve` | yes | yes |
+| AC8 equal to contract | `hours.ts`: `>` to `>=` for contract | yes | yes |
+| AC8 exactly 48 h | `hours.ts`: `>` to `>=` for the cap | yes | yes |
+| AC9 canOverride | `rank.ts`: `every` to `some` | yes | yes |
+| AC9 near-match order | `rank.ts`: drop the violation-count comparison | yes (after strengthening the test: first run survived because scores already gave the same order) | yes |
+| AC10 Finnish name order | `rank.ts`: collator `fi` to `en` | yes | yes |
+| AC10 reserve gets no fairness | `scoring.ts`: drop the `inReserve` check | yes | yes |
+| AC10 short_notice weights | `scoring.ts`: short_notice uses the advance weights | yes | yes |
+| AC10 familiarity only for past shifts | `constraints.ts`: count future shifts too | yes | yes |
+| AC11 one past visit text | `explain.ts`: singular form for 2 visits | yes | yes |
+| AC11 reserve above contract text | `explain.ts`: never `Lisätyö` | yes | yes |
+| AC11 violation texts first | `rank.ts`: swap explanation order | yes | yes |
+| AC11 decimal comma | `explain.ts`: drop the `.` to `,` replace | yes | yes |
+| AC12 now + 2 h cutoff | `alternatives.ts`: `>=` to `>` | yes | yes |
+| AC12 ends by 21:00 | `alternatives.ts`: check start instead of end | yes | yes |
+| AC12 not 4 days after | `alternatives.ts`: loop to `+ 1` day | yes (after strengthening: first run survived) | yes |
+| AC12 not 4 days before | `alternatives.ts`: start one day earlier | yes | yes |
+| AC12 3 days after included | `alternatives.ts`: `<=` to `<` days | yes | yes |
+| AC12 nearest, earlier on ties | `alternatives.ts`: later first on ties | yes | yes |
+| AC12 requested start excluded | `alternatives.ts`: keep the requested start | yes | yes |
+| AC12 bestWorkerId is top-ranked | `alternatives.ts`: last eligible instead of first | yes | yes |
+| AC12 empty when nobody qualifies | `alternatives.ts`: count near-matches as eligible | yes | yes |
+| AC13 scenario 4 (Pekka canOverride) | `constraints.ts`: `over_contract` not overridable | yes | yes |
+| AC13 scenario 3 (Timo canOverride) | `constraints.ts`: `travel_buffer` not overridable | yes | yes |
+| time: helsinkiLocal winter/summer | `helsinki.ts`: build the instant in UTC | yes | yes |
+| time: ISO weekday in Helsinki | `helsinki.ts`: weekday from UTC | yes | yes |
+| time: DST week length | `helsinki.ts`: week end = start + 7 x 24 h | yes | yes |
+
+Mutations were applied and restored one at a time by a scratchpad script (not committed), which checked `git status --porcelain` before, `git diff --exit-code` after, and re-ran the test green. Final full run: all 48 mutations killed, `git diff --exit-code -- src` clean. The full suite also passes with `TZ=UTC` and `TZ=America/New_York`. AC14 (lint rule) is left to the reviewer as the test plan says. No bugs found.
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
