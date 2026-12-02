@@ -229,10 +229,87 @@ qualifications, contract 0, available 07:00 to 21:00 every day, reserve slot D+5
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->
+Lighter process (see the handoff note). Unit tests, `src/features/*/*.test.ts`:
+
+- AC2 `buildDashboard`: rows keep queue order (`compareQueueItems`) and carry each request's
+  eligible count; summary open = number of rows; short notice counts `short_notice` and
+  `in_progress` but not `advance`; no fit counts only `new` rows with 0 eligible (an
+  `awaiting_customer` row with 0 eligible is not counted); shifts today counts active shifts
+  starting on the Helsinki day of `now` (cancelled and tomorrow's left out); empty queue gives
+  all zeros and no rows.
+- AC4 `formatTimeRange`: "8.00 - 10.30 (2 h 30 min)", "13.00 - 16.00 (3 h)",
+  "8.00 - 8.45 (45 min)", a range ending the next Helsinki day "22.00 - ti 1.12. 2.00 (4 h)",
+  and a range across the spring-forward DST night shows the real duration.
+  `formatDurationLong`: "2 h 30 min", "2 h", "45 min".
+- AC5/AC7 `shiftsOn`: only shifts starting on the given Helsinki day, cancelled left out, sorted
+  by start then cleaner name, carries `workerId` and `workerName`; no shifts gives an empty list.
+- AC7 `cleanerOverview`: week minutes sum only shifts in the ISO week of `now`; a shift across
+  Sunday midnight is clipped to the week; cancelled shifts excluded; `overContract` true above
+  a non-zero contract, false at exactly the contract; zero contract gives `zeroHour` true and
+  `overContract` false even with hours; `today` holds only today's shifts sorted by start;
+  no shifts gives 0 minutes and an empty `today`.
+- AC9 `rankCandidates` texts: zero-hour cleaner outside reserve is a near-match with the
+  violation "Nollatuntisopimus: vaatii suostumuksen (reservi tai ohitus perusteluineen)" that is
+  overridable, and the hours line "Nollatuntisopimus, tällä viikolla N h"; inside a reserve slot
+  the same cleaner is eligible; a non-zero contract cleaner over contract keeps the old texts.
+- AC11 `eventFilterKey`: known keys map to themselves, unknown or missing value gives
+  'kaikki'; `EVENT_FILTERS` actions: maaraykset = assigned and override, ohitukset = override,
+  hylkaykset = rejected, pyynnot = created, kaikki = no restriction (behaviour of the filter,
+  not a constant check: tested by which actions each filter lets through).
+  `describeEvent` for `demo_reset` gives "Demodata palautettu".
+
+pgTAP, `supabase/tests/`:
+- AC10: after `seed_demo(now)` there are 10 cleaners and Oona Rinne has contract 0 and one
+  reserve slot on D+5 08:00 - 16:00 Helsinki time.
+
+Pages (AC1, AC3, AC5, AC6, AC8, AC12, AC13): checked by hand at the checkpoint and by the
+existing smoke test.
+
+Notes after reading the interface:
+- "Cancelled shifts left out" (AC5, AC7) is not a case for the pure functions: `WorkerData.shifts`
+  holds active shifts only and the query leaves cancelled ones out, so it is not unit tested here.
+- `shiftsOn` also gets the Helsinki-versus-UTC day boundary (a 0.30 shift belongs to the Helsinki
+  day, not the UTC one). `buildDashboard` also checks that a closed (`approved`) request is left
+  out and that a cleaner with an overlapping shift is not counted as eligible.
+- **BUG-005** (`docs/BUGS.md`): `eventFilterKey('toString')` returns `'toString'` instead of
+  `'kaikki'` (inherited object keys pass the `in` check). The test is `it.skip` with a BUG-005
+  reference in `src/features/assignment/events.test.ts`. Low severity: the page then shows all
+  events, but no filter is marked active.
+- `npm run db:test` on the local DB used for the hand checks fails 04 test 18 because scenario 2
+  was already approved there by hand (the test expects a fresh seed). Running 04 inside a
+  rolled-back transaction after `seed_demo(now())` passes 34/34; not related to 008. After the
+  smoke test (which starts with "Palauta demodata") the full `npm run db:test` passes: 8 files,
+  348 checks.
+
+Results: `npm test` 315 passed, 1 skipped (BUG-005); `npm run db:test` PASS; `npm run test:e2e`
+against local dev: the evaluator path passed, the access gate test skipped (no access code set
+locally). Lint, typecheck and Prettier clean. The smoke test was not extended.
+
+Files: `src/features/supervisor/dashboard.test.ts`, `src/features/cleaners/overview.test.ts`,
+`src/features/bookings/format.test.ts`, `src/features/matching/zero-hour.test.ts`,
+`src/features/assignment/events.test.ts` (new describe block),
+`supabase/tests/08_zero_hour_cleaner.test.sql` (10 checks, two reset times incl. the Friday before
+spring DST).
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| AC2 summary counts | `dashboard.ts`: shortNotice counts only `short_notice` (not `in_progress`) | yes (summary test) | yes |
+| AC2 awaiting not "no fit" | `dashboard.ts`: noFit drops the `status === 'new'` check | yes (2 tests) | yes |
+| AC2 rows with eligible count | `dashboard.ts`: count `nearMatches` instead of `eligible` | yes (2 tests) | yes |
+| AC4 range ending next day | `format.ts`: `sameDay` always true | yes | yes |
+| AC4 DST (spring and autumn) | `format.ts`: duration from the Helsinki wall clock instead of elapsed time | yes (both DST tests) | yes |
+| AC7 week minutes clipped | `overview.ts`: count whole shifts that touch the week | yes (3 tests) | yes |
+| AC7 overContract boundary | `overview.ts`: `>` became `>=` | yes | yes |
+| AC7 zero contract never over | `overview.ts`: drop `contract > 0` | yes | yes |
+| AC7 today sorted | `overview.ts`: drop `.sort(byStart)` | yes | yes |
+| AC5 Helsinki day | `overview.ts`: `startsOn` compares UTC dates | yes | yes |
+| AC5 name tie-break | `overview.ts`: drop the name comparison | yes | yes |
+| AC9 zero-hour violation | `explain.ts`: zero-hour branch never taken (`=== -1`) | yes | yes |
+| AC9 zero-hour line | `explain.ts`: zero-hour line branch never taken | yes | yes |
+| AC9 others unchanged | `explain.ts`: zero-hour line for every contract (`>= 0`) | yes | yes |
+| AC11 demo_reset | `events.ts`: `demo_reset` returns 'Muu tapahtuma' | yes | yes |
+| AC11 filters | `events.ts`: maaraykset loses `override_assigned` | yes | yes |
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->

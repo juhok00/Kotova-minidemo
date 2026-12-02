@@ -3,6 +3,19 @@
 Bugs noticed but not fixed in the current change. Add new entries at the top.
 When a bug is fixed, set its status to `Fixed (#NNN)` and keep the entry.
 
+## BUG-005: `eventFilterKey` accepts inherited object keys such as `toString`
+- **Found:** 2026-12-02, during #008 (tests)
+- **Where:** `src/features/assignment/events.ts` (`eventFilterKey` uses `value in EVENT_FILTERS`)
+- **Symptom:** `/tyonjohto/tapahtumat?tyyppi=toString` (also `constructor`, `__proto__`) is treated
+  as a known filter. `EVENT_FILTERS[key].actions` is then `undefined`, so the page happens to show
+  all events, but no filter link is marked active and the function breaks its contract
+  ("anything unknown shows all events" should return `'kaikki'`).
+- **Steps to reproduce:** 1. Log in as the supervisor. 2. Open `/tyonjohto/tapahtumat?tyyppi=toString`.
+  3. No filter button is highlighted.
+- **Expected:** `eventFilterKey('toString')` returns `'kaikki'` (use `Object.hasOwn`), and "Kaikki" is highlighted.
+- **Severity:** low (only reachable by editing the URL; no crash, no data exposure)
+- **Status:** Open
+
 ## BUG-004: after the right access code the address bar stays at `/`
 - **Found:** 2026-12-02, during #007 (tests)
 - **Where:** `src/features/access/actions.ts` (`submitAccessCode` redirects to `/`), `src/proxy.ts`
