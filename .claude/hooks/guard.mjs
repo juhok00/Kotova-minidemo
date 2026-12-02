@@ -3,7 +3,7 @@
 // come from sessions that did not write the code under test.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, classify, loadConfig, loadState, planStatus, readStdin, relPath, saveState } from './lib.mjs';
+import { ROOT, classify, loadConfig, loadState, planStatus, readStdin, relPath, updateState } from './lib.mjs';
 
 const input = readStdin();
 const filePath = input.tool_input?.file_path || input.tool_input?.notebook_path;
@@ -30,11 +30,15 @@ function deny(reason) {
   process.exit(0);
 }
 
+// Adds this session to the role on a fresh copy of the state, so a phase change made by another
+// session since this hook started is never overwritten.
 function record(role) {
-  if (!s[role].includes(sid)) {
-    s[role].push(sid);
-    saveState(state);
-  }
+  if (s[role].includes(sid)) return;
+  updateState((fresh) => {
+    if (fresh.phase !== state.phase || fresh.plan !== state.plan) return false;
+    if (fresh.sessions[role].includes(sid)) return false;
+    fresh.sessions[role].push(sid);
+  });
 }
 
 if (file.startsWith('.claude/state/')) {
