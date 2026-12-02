@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { RankedCandidate, RankingResult } from '@/features/matching';
 import type { RequestStatus } from '@/features/change-requests';
-import { assignBlockReason, assignErrorMessage, isEligibleWorker, parseAssignInput } from './rules';
+import {
+  REASON_MAX_LENGTH,
+  assignBlockReason,
+  assignedPath,
+  assignErrorMessage,
+  isEligibleWorker,
+  isOverridableWorker,
+  isSameWorker,
+  parseAssignInput,
+  parseReason,
+} from './rules';
 
 const NOW = new Date('2026-12-02T10:00:00Z');
 const HOUR = 3_600_000;
@@ -127,5 +137,138 @@ describe('isEligibleWorker', () => {
 
   it('AC10: false for a worker not in the ranking at all', () => {
     expect(isEligibleWorker(ranking, 'unknown')).toBe(false);
+  });
+});
+
+// Plan 006 additions.
+
+describe('006 AC10: assignBlockReason refuses a requested time that has passed (BUG-002)', () => {
+  const withRequested = (
+    requestedOffsetMs: number | null,
+    status: RequestStatus = 'new',
+    bookingOffsetMs = 48 * HOUR,
+  ) => ({
+    ...detail(status, bookingOffsetMs),
+    requestedStart: requestedOffsetMs === null ? null : new Date(NOW.getTime() + requestedOffsetMs),
+  });
+
+  it('006 AC10: a requested start in the past blocks assignment', () => {
+    expect(assignBlockReason(withRequested(-HOUR), NOW)).toBe('Pyydetty aika on jo mennyt');
+  });
+
+  it('006 AC10: a requested start exactly now blocks assignment', () => {
+    expect(assignBlockReason(withRequested(0), NOW)).toBe('Pyydetty aika on jo mennyt');
+  });
+
+  it('006 AC10: a requested start in the future is assignable', () => {
+    expect(assignBlockReason(withRequested(1000), NOW)).toBeNull();
+  });
+
+  it('006 AC10: no requested start (scope change only) is assignable', () => {
+    expect(assignBlockReason(withRequested(null), NOW)).toBeNull();
+  });
+
+  it('006 AC10: status and started checks come first', () => {
+    expect(assignBlockReason(withRequested(-HOUR, 'approved'), NOW)).toBe('Pyyntö on jo käsitelty');
+    expect(assignBlockReason(withRequested(-HOUR, 'new', -HOUR), NOW)).toBe(
+      'Siivous on jo alkanut',
+    );
+  });
+});
+
+describe('006 AC6 and AC10: new assign error messages', () => {
+  it.each([
+    ['reason_required', 'Kirjoita perustelu.'],
+    ['not_overridable', 'Siivoojaa ei voi enää määrätä ohituksella. Ehdokkaat on päivitetty.'],
+    ['requested_time_passed', 'Pyydetty aika on jo mennyt.'],
+  ])('006: maps %s to its message', (code, message) => {
+    expect(assignErrorMessage(code)).toBe(message);
+  });
+});
+
+describe('006 AC5 and AC7: parseReason', () => {
+  it('006: returns the trimmed reason', () => {
+    expect(parseReason('  Asiakas pyysi  ')).toBe('Asiakas pyysi');
+  });
+
+  it.each([
+    ['empty', ''],
+    ['only spaces', '   '],
+    ['only whitespace and newlines', ' \n\t '],
+    ['missing', null],
+    ['not a string', 42],
+    ['too long', 'a'.repeat(REASON_MAX_LENGTH + 1)],
+  ])('006: rejects a reason that is %s', (_label, value) => {
+    expect(parseReason(value)).toBeNull();
+  });
+
+  it('006: accepts exactly the maximum length, also after trimming surrounding spaces', () => {
+    const max = 'a'.repeat(REASON_MAX_LENGTH);
+    expect(parseReason(max)).toBe(max);
+    expect(parseReason(`  ${max}  `)).toBe(max);
+  });
+});
+
+describe('006 AC6: isOverridableWorker', () => {
+  const candidate = (workerId: string): RankedCandidate => ({
+    workerId,
+    name: workerId,
+    score: 1,
+    scoreParts: [],
+    explanation: [],
+    weekMinutes: 0,
+    inReserve: false,
+  });
+  const ranking: RankingResult = {
+    eligible: [candidate('aino')],
+    nearMatches: [
+      {
+        ...candidate('pekka'),
+        violations: [{ code: 'over_contract', overridable: true, text: 'Ylittää sopimustunnit' }],
+        canOverride: true,
+      },
+      {
+        ...candidate('elina'),
+        violations: [
+          { code: 'missing_qualification', overridable: false, text: 'Puuttuu hygieniapassi' },
+        ],
+        canOverride: false,
+      },
+    ],
+  };
+
+  it('006 AC6: true for an eligible worker', () => {
+    expect(isOverridableWorker(ranking, 'aino')).toBe(true);
+  });
+
+  it('006 AC6: true for a near-match whose violations are all overridable', () => {
+    expect(isOverridableWorker(ranking, 'pekka')).toBe(true);
+  });
+
+  it('006 AC6: false for a near-match with a non-overridable violation', () => {
+    expect(isOverridableWorker(ranking, 'elina')).toBe(false);
+  });
+
+  it('006 AC6: false for a worker not in the ranking', () => {
+    expect(isOverridableWorker(ranking, 'unknown')).toBe(false);
+  });
+});
+
+describe('006 AC5: assignedPath', () => {
+  it('006 AC5: adds ohitus=1 only for an override', () => {
+    expect(assignedPath('r1', 'w1', { override: true })).toBe(
+      '/tyonjohto/pyynnot/r1?maaratty=1&aiempi=w1&ohitus=1',
+    );
+    expect(assignedPath('r1', 'w1')).toBe('/tyonjohto/pyynnot/r1?maaratty=1&aiempi=w1');
+    expect(assignedPath('r1', null, { override: false })).toBe('/tyonjohto/pyynnot/r1?maaratty=1');
+  });
+});
+
+describe('006 AC12: isSameWorker compares ids', () => {
+  it('006 AC12: true only when both ids are equal and present', () => {
+    expect(isSameWorker('w1', 'w1')).toBe(true);
+    expect(isSameWorker('w1', 'w2')).toBe(false);
+    expect(isSameWorker(null, 'w1')).toBe(false);
+    expect(isSameWorker(null, null)).toBe(false);
   });
 });

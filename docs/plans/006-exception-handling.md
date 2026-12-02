@@ -245,10 +245,56 @@ checkpoint.
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->
+Unit (`src/features/matching/scoring.test.ts` or `rank.test.ts`, through `rankCandidates`):
+- AC1: for every urgency tier, each candidate has four parts in order fairness, familiarity,
+  continuity, reserve, each `max` equals the tier weight, points are integers in 0..max, sum equals `score`.
+- AC1: near-matches also carry parts whose sum equals their score.
+- AC1: a reserve volunteer's fairness part is 0 with text "ei lasketa reserviläisille".
+- AC1: fairness share 0.5 with an odd weight rounds to an integer and the sum still equals `score`.
+- AC1: contract 0 cleaner gets an integer fairness part and sum equals `score`.
+- AC3: scenario-3 like case: reserve, familiar, not current, reserve volunteer gives 30/30, 20/20, 0/40, 0/10, total 50.
+
+Unit (`src/features/assignment/rules.test.ts`):
+- AC6: `isOverridableWorker` true for an eligible worker, true for a near-match with `canOverride`,
+  false for a non-overridable near-match, false for an unknown worker id.
+- AC5/AC7: `parseReason` trims; returns null for empty, only spaces, non-string, and over 1000 chars;
+  exactly 1000 chars is accepted.
+- AC10: `assignBlockReason` returns "Pyydetty aika on jo mennyt" when requested start equals now
+  and when it is in the past; null when it is in the future; status and started checks still win.
+- AC6/AC10: `assignErrorMessage` maps `reason_required`, `not_overridable`, `requested_time_passed`.
+- AC5: `assignedPath` adds `ohitus=1` only with `{ override: true }`.
+- AC12: `isSameWorker` compares ids (same id true, different ids false, null previous false).
+
+Unit (`src/features/assignment/events.test.ts`):
+- AC11: one test per action (`request_created`, `assigned`, `override_assigned` with reason,
+  `assign_conflict`, `rejected` with reason, `proposed`, `slot_chosen`); unknown worker id gives
+  "tuntematon siivooja"; missing reason and unknown action do not crash.
+
+pgTAP (`supabase/tests/07_reject_request.test.sql`):
+- AC7: customer call raises 42501; blank and whitespace reason and 1001 chars give `reason_required`;
+  unknown id `request_not_found`; approved request gives `request_not_open`; open request becomes
+  `rejected` with trimmed reason and `decided_at`, one `rejected` audit row with the reason;
+  shifts and booking unchanged; works for `awaiting_customer`.
+
+pgTAP (`supabase/tests/04_assign_shift.test.sql`, extended):
+- AC10: requested start in the past and exactly now give `requested_time_passed` with no change.
+- AC5: override reason ends up in the `override_assigned` audit row.
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| `scoring.test.ts` AC1 four parts per tier (integer points) | `scoring.ts`: drop `Math.round` on fairness points | Yes, 3 tier cases fail (fractional points) | Yes |
+| `scoring.test.ts` AC3 Laura breakdown | `scoring.ts` `fairnessShare`: drop the `inReserve` check | Yes, fairness not 0, total not 50 | Yes |
+| `rules.test.ts` AC6 non-overridable near-match | `rules.ts` `isOverridableWorker`: drop `&& match.canOverride` | Yes | Yes |
+| `rules.test.ts` parseReason only spaces | `rules.ts` reason schema: drop `.trim()` | Yes | Yes |
+| `rules.test.ts` AC10 requested start exactly now | `rules.ts` `assignBlockReason`: `<=` to `<` | Yes | Yes |
+| `events.test.ts` AC11 override reason | `events.ts`: read `details.reason` instead of `override_reason` | Yes | Yes |
+| `events.test.ts` AC11 unknown worker | `events.ts`: fall back to the raw id instead of "tuntematon siivooja" | Yes | Yes |
+| `04_assign_shift` AC10 exactly now | `assign_shift`: `v_start <= now()` to `<` (applied to the local DB function, migration file untouched) | Yes, tests 32 to 34 fail | Yes: DB function definition identical to the saved original, migrations clean |
+| `04_assign_shift` AC10 past and now | `assign_shift`: check replaced with `if false` | Yes, 4 tests fail | Yes, same as above |
+| `07_reject_request` AC7 approved gives request_not_open | `reject_request`: allow status `approved` | Yes, tests 8 and 9 fail | Yes, same as above |
+| `07_reject_request` AC7 spaces only | `reject_request`: drop `btrim` | Yes, test 4 (and the trimmed reason tests) fail | Yes, same as above |
+| `07_reject_request` AC7 1001 chars | `reject_request`: limit 1000 to 1001 | Yes, test 6 fails | Yes, same as above |
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->

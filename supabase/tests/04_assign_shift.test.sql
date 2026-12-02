@@ -1,7 +1,7 @@
 -- AC8, AC9: assign_shift moves the work in one transaction, or changes nothing.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(34);
 
 -- Seeded scenario 2 (scope request at site 2), captured before adding fixtures at site 2.
 create temp table s2 as
@@ -74,6 +74,19 @@ from fx, (values
   ('f5000000-0000-4000-8000-000000000007', 'f3000000-0000-4000-8000-000000000008', 'move', interval '5 days 14 hours', null, null)
 ) as v(id, bid, kind, st, dur, tasks);
 
+-- Plan 006 AC10 (BUG-002): a future booking (site 2, no shift) whose move requests point to a time
+-- that has already passed (R8 on booking 9, an hour ago) or is exactly now (R9 on booking 10;
+-- now() is fixed in a transaction). Neither booking has a shift.
+insert into public.bookings (id, site_id, during, tasks)
+select v.id::uuid, 'b0000000-0000-4000-8000-000000000002', tstzrange(day0 + v.s, day0 + v.e), array['perussiivous']
+from fx, (values
+  ('f3000000-0000-4000-8000-000000000009', interval '7 days 10 hours', interval '7 days 12 hours'),
+  ('f3000000-0000-4000-8000-000000000010', interval '8 days 10 hours', interval '8 days 12 hours')
+) as v(id, s, e);
+insert into public.change_requests (id, booking_id, kind, requested_start) values
+  ('f5000000-0000-4000-8000-000000000008', 'f3000000-0000-4000-8000-000000000009', 'move', now() - interval '1 hour'),
+  ('f5000000-0000-4000-8000-000000000009', 'f3000000-0000-4000-8000-000000000010', 'move', now());
+
 update public.change_requests set status = 'awaiting_customer' where id = 'f5000000-0000-4000-8000-000000000003';
 update public.change_requests set status = 'rejected', decided_at = now() where id = 'f5000000-0000-4000-8000-000000000005';
 
@@ -104,6 +117,9 @@ insert into res values
   ('started_booking', public.assign_shift('f5000000-0000-4000-8000-000000000007', 'e0000000-0000-4000-8000-000000000002'));
 insert into res values
   ('missing_worker', public.assign_shift('f5000000-0000-4000-8000-000000000004', 'e0000000-0000-4000-8000-0000000000ff'));
+insert into res values
+  ('time_passed', public.assign_shift('f5000000-0000-4000-8000-000000000008', 'e0000000-0000-4000-8000-000000000002', 'Ohitus')),
+  ('time_now', public.assign_shift('f5000000-0000-4000-8000-000000000009', 'e0000000-0000-4000-8000-000000000002'));
 
 -- AC9: callers without the supervisor role are refused.
 select set_config('request.jwt.claims',
@@ -251,6 +267,31 @@ select ok(
   and (select bool_and(status = 'new' and decided_at is null) from public.change_requests
        where id in ('f5000000-0000-4000-8000-000000000006', 'f5000000-0000-4000-8000-000000000007')),
   'AC9: after booking_not_open no shift exists for the booking and the request is still new'
+);
+
+-- Plan 006 AC10 (BUG-002): a requested time that has passed cannot be assigned, even with an override.
+select is((select r from res where name = 'time_passed'),
+          '{"ok": false, "error": "requested_time_passed"}'::jsonb,
+          '006 AC10: a requested start an hour ago gives requested_time_passed');
+select is((select r from res where name = 'time_now'),
+          '{"ok": false, "error": "requested_time_passed"}'::jsonb,
+          '006 AC10: a requested start exactly now gives requested_time_passed');
+select ok(
+  not exists (select 1 from public.shifts
+              where booking_id in ('f3000000-0000-4000-8000-000000000009', 'f3000000-0000-4000-8000-000000000010'))
+  and (select during from public.bookings where id = 'f3000000-0000-4000-8000-000000000009')
+      = (select tstzrange(day0 + interval '7 days 10 hours', day0 + interval '7 days 12 hours') from fx)
+  and (select during from public.bookings where id = 'f3000000-0000-4000-8000-000000000010')
+      = (select tstzrange(day0 + interval '8 days 10 hours', day0 + interval '8 days 12 hours') from fx),
+  '006 AC10: after requested_time_passed no shift exists and the bookings are unchanged'
+);
+select ok(
+  (select bool_and(status = 'new' and decided_at is null) from public.change_requests
+   where id in ('f5000000-0000-4000-8000-000000000008', 'f5000000-0000-4000-8000-000000000009'))
+  and not exists (select 1 from public.audit_log
+                  where request_id in ('f5000000-0000-4000-8000-000000000008', 'f5000000-0000-4000-8000-000000000009')
+                    and action <> 'request_created'),
+  '006 AC10: after requested_time_passed the requests are still new with no decision audit row'
 );
 
 select * from finish();
