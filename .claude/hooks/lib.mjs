@@ -76,9 +76,25 @@ export function loadState() {
   }
 }
 
+/** Writes to a temp file and renames it, so a hook in another session never reads half a file. */
 export function saveState(state) {
   fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
-  fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2) + '\n');
+  const tmp = `${STATE_FILE}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(state, null, 2) + '\n');
+  fs.renameSync(tmp, STATE_FILE);
+}
+
+/**
+ * Re-reads the state, applies `change` to that fresh copy and saves it. Parallel sessions share
+ * one state file, so a hook must never write back a copy it read earlier: the Stop hook runs for
+ * minutes, and saving its old copy undid a `phase.mjs set` made meanwhile in another session.
+ * `change` may return false to skip the save.
+ */
+export function updateState(change) {
+  const state = loadState();
+  if (change(state) === false) return state;
+  saveState(state);
+  return state;
 }
 
 export function git(args) {

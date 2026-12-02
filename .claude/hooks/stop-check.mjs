@@ -13,7 +13,7 @@ import {
   loadConfig,
   loadState,
   readStdin,
-  saveState,
+  updateState,
   treeFingerprint,
 } from './lib.mjs';
 
@@ -69,10 +69,19 @@ for (const name of ['lint', 'typecheck', 'test']) {
   }
 }
 
+// The checks above can take minutes, and another session may change the phase meanwhile.
+// Save only this hook's own fields, on a fresh copy, and only when the phase it checked is
+// still the current one (a result for an old phase must not land on a new one).
+function saveResult(fields) {
+  return updateState((fresh) => {
+    if (fresh.phase !== state.phase || fresh.plan !== state.plan || fresh.phaseBase !== state.phaseBase)
+      return false;
+    Object.assign(fresh, fields);
+  });
+}
+
 if (problems.length === 0) {
-  state.lastGreen = fingerprint;
-  state.stopBlocks = 0;
-  saveState(state);
+  saveResult({ lastGreen: fingerprint, stopBlocks: 0 });
   if (missing.length)
     process.stdout.write(
       JSON.stringify({
@@ -82,10 +91,9 @@ if (problems.length === 0) {
   process.exit(0);
 }
 
-state.stopBlocks += 1;
-if (state.stopBlocks > cfg.maxConsecutiveStopBlocks) {
-  state.stopBlocks = 0;
-  saveState(state);
+const attempt = loadState().stopBlocks + 1;
+if (attempt > cfg.maxConsecutiveStopBlocks) {
+  saveResult({ stopBlocks: 0 });
   process.stdout.write(
     JSON.stringify({
       systemMessage: `Workflow checks still failing after ${cfg.maxConsecutiveStopBlocks} attempts; stopping so you can decide:\n\n${problems.join('\n\n')}`,
@@ -93,9 +101,9 @@ if (state.stopBlocks > cfg.maxConsecutiveStopBlocks) {
   );
   process.exit(0);
 }
-saveState(state);
+saveResult({ stopBlocks: attempt });
 process.stderr.write(
-  `[workflow] Checks failed. Fix these before finishing (attempt ${state.stopBlocks}/${cfg.maxConsecutiveStopBlocks}):\n\n` +
+  `[workflow] Checks failed. Fix these before finishing (attempt ${attempt}/${cfg.maxConsecutiveStopBlocks}):\n\n` +
     problems.join('\n\n'),
 );
 process.exit(2);
