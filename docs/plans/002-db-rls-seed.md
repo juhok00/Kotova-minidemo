@@ -171,10 +171,71 @@ Supervisor only (else `42501`). It calls `ensure_demo_users()` and `seed_demo(no
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->
+All in pgTAP under `supabase/tests/`, run with `npm run db:test`. Each file runs in one transaction that is rolled back.
+AC1, AC12 and AC13 are review checks (command run, curl, doc read), per the test plan.
+
+**AC2: overlap guard** (`01_shift_overlap.test.sql`)
+- Two active overlapping shifts for one worker: second insert fails with `23P01`.
+- Touching ranges `[10,12)` and `[12,14)` for one worker: allowed.
+- Same overlapping range for two different workers: allowed.
+- Overlapping range where the existing shift is `cancelled`: allowed.
+- Edge: re-activating that cancelled shift while the overlap exists fails with `23P01`.
+
+**AC3 to AC5: read access** (`02_rls_read.test.sql`)
+- AC3: `anon` select on each of the 10 domain tables is refused (`42501`).
+- AC4: customer 1 sees exactly their own customer row, all and only their sites, bookings of those sites and their change requests (counts equal the true counts for customer 1); customer 2 the same for customer 2; neither sees a row of the other.
+- AC4: each customer gets 0 rows from `workers`, `worker_availability`, `reserve_slots`, `absences`, `shifts`, `audit_log`.
+- Edge: an authenticated user with no `app_metadata` (no role, no customer) sees 0 rows in every table.
+- AC5: supervisor row count equals the true (postgres) row count for every domain table.
+
+**AC6, AC7: customer insert of a change request** (`03_change_request_insert.test.sql`)
+- AC6: customer 1 inserts a `move` request for a fresh future booking of their own: succeeds, `customer_id` is set to customer 1, status `new`, one `request_created` audit row for it.
+- AC6 urgency: booking start `now() + 48 h`, requested start `now() + 72 h` gives `advance`; booking start `now() + 23 h 59 min` gives `short_notice`; booking exactly `now() + 24 h` gives `advance` (boundary, `< 24 h` only); booking at `now() + 48 h` with requested start `now() + 10 h` (earlier than the booking) gives `short_notice`.
+- AC6: a `scope` request with only `requested_duration_minutes` succeeds.
+- AC7 rejected: another customer's booking (`42501`); a booking that has started (`42501`); a `cancelled` booking (`42501`); a second open request on the same booking (`23505`); setting `status` (`42501`, column not granted); setting `customer_id` to another customer (`42501`); a `move` without `requested_start` (`23514`); an unknown task value (`23514`); edge: a `scope` with neither duration nor tasks (`23514`).
+- AC7: `update` and `delete` on every domain table fail with `42501` for both customer and supervisor; edge: direct `insert` into `shifts` and `bookings` fails for the supervisor.
+
+**AC8, AC9: `assign_shift`** (`04_assign_shift.test.sql`, own fixtures 60 days ahead so seed shifts cannot interfere)
+- AC8 move to another worker: returns `ok: true` with a `shift_id`; old shift `cancelled`; exactly one active shift for the booking, for the new worker, with range = requested start + booking length; booking `during` updated; request `approved` with `decided_at`; exactly one `assigned` audit row.
+- AC8 scope (duration + tasks): new range = booking start + requested duration; booking `tasks` = requested tasks.
+- AC8 same worker who holds the original shift (seeded scenario 2): `ok: true`, that worker's one active shift for the booking has the extended range.
+- AC8 override with reason: one `override_assigned` audit row whose `details` contains the reason; no `assigned` row.
+- AC8 edge: blank reason `'   '` is treated as no override (`assigned` row, no `override_assigned`).
+- AC8 edge: a request in `awaiting_customer` can be assigned.
+- AC9 conflict: worker with an overlapping active shift gives `{ok: false, error: "conflict"}`; old shift still active, no new shift for the booking, booking range and tasks unchanged, request still `new` with no `decided_at`; one `assign_conflict` audit row.
+- AC9 errors: unknown request id gives `request_not_found`; an already approved request and a `rejected` request give `request_not_open`; unknown worker id gives `worker_not_found`.
+- AC9: a customer calling it raises `42501`; edge: an authenticated user with no role also raises `42501`.
+
+**AC10: seed scenarios** (`05_seed_scenarios.test.sql`, `seed_demo` called as postgres with: a weekday morning, 23:50 (rounds past midnight), an evening reset (18:20), the Friday before the spring DST change (scenario 4 lands on the change day), the Friday before the autumn DST change, and `now()`). For each timestamp:
+- Counts: 2 customers, 7 sites, 9 workers; 4 areas; exactly 4 open requests, all customer-created scenario requests.
+- S1: booking at site 1 on D+3 09:00 to 12:00 Helsinki with an active shift; `move` request to D+4 13:00, `advance`. A worker with `hygieniapassi` and the skills is available (weekly pattern covers the new range, no absence, no overlapping shift) and has a past shift at site 1. A worker without `hygieniapassi` is otherwise available. A worker has an absence covering the new range.
+- S2: booking at site 2 starts at or after T+4 h, inside 07:00 to 17:00 Helsinki, under 24 h after `p_now`, lasts 2 h, has an active shift; `scope` request to 180 min, `short_notice`. The assigned worker has no other active shift overlapping start to start+3 h 30 min, has the skills, and stays at or under contract minutes in that ISO week with the extension.
+- S3: booking at site 3 starts at or after T+5 h, inside working hours, under 24 h, lasts 2 h; `scope` to 180 min, `short_notice`. The assigned worker's next active shift starts exactly 75 min after the original end, at a site in a different area. Another worker has a reserve slot covering the extended range, the skills, no overlap or absence, and is already above contract minutes in that ISO week.
+- S4: booking at site 4 on D+2 10:00 to 13:00; `scope` request whose tasks include `tehodesinfiointi`, `advance`. Exactly two workers have `desinfiointi` and `rokotussuoja_48`: one has an overlapping active shift; the other has no overlap but would exceed contract minutes and has no covering reserve slot. At least one of them has weekly availability in the next 3 days.
+- With `now()`: S2 and S3 start under 24 h ahead, S1 and S4 more than 24 h ahead.
+
+**AC11: `reset_demo`** (`06_reset_demo.test.sql`)
+- As supervisor, after adding a customer and a booking, approving a scenario request, changing a demo password and a customer's `app_metadata`: the added rows are gone, all 4 scenario requests are `new` again, the password matches the demo password again, the metadata is restored, and one `demo_reset` audit row exists.
+- A customer calling `reset_demo()` gets `42501`.
+- `anon` and `authenticated` cannot execute `seed_demo` or `ensure_demo_users` (`42501`).
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| AC2: overlapping active shifts for the same worker are rejected | `shifts_no_overlap`: `during with &&` to `during with =` | Yes: no exception | Yes |
+| AC3: anon cannot read (10 tables) | RLS migration: `grant select ... to authenticated, anon` | Yes: all 10 caught no exception | Yes |
+| AC4: customer N sees exactly its own sites | `sites_select`: `customer_id = my_customer_id()` to `customer_id is not null` | Yes: both customers and the no-role edge | Yes |
+| AC5: supervisor reads all rows of workers | `workers_select` using `(false)` | Yes | Yes |
+| AC6: a booking exactly 24 h ahead is advance | urgency trigger `< interval '24 hours'` to `<=` | Yes | Yes |
+| AC7: insert for a booking that has started is rejected | insert policy: `lower(b.during) > now()` to `true` | Yes: no exception | Yes |
+| AC8: the booking range and tasks match the request | `assign_shift`: booking `tasks` kept as before | Yes | Yes |
+| AC8: one override_assigned audit row with the reason | `assign_shift`: audit action always `assigned` | Yes: both override tests | Yes |
+| AC9: a customer calling assign_shift gets 42501 | `assign_shift`: role check `if false` | Yes: both role tests (and the conflict tests, as the customer call then reassigned) | Yes |
+| AC9: one assign_conflict audit row | conflict handler logs `assigned` instead | Yes | Yes |
+| AC10: S3 next shift 75 min after the original end, other area | seed: Timo's next shift 45 min later (`3 h 45 min`) | Yes: for all 6 reset times | Yes |
+| AC11: demo password and app_metadata restored | `reset_demo`: `perform ensure_demo_users()` to `null` | Yes: both tests | Yes |
+
+Each mutation was applied to the migration file, followed by `supabase db reset` and the one test file, then `git checkout` and `git diff --exit-code`. A final `db reset` and full `npm run db:test` (312 tests) passed afterwards.
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
