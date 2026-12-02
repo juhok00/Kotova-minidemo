@@ -1,6 +1,6 @@
 # 006: Exception handling
 
-**Status:** Approved <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
+**Status:** Done <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/006-exception-handling
 
 ## Goal
@@ -298,6 +298,41 @@ pgTAP (`supabase/tests/04_assign_shift.test.sql`, extended):
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
+Lighter review agreed with the user (deadline): blockers, real bugs and should-fix items first, few nits.
+
+Checks run by the reviewer on `d075449`: `npm run lint` clean, `npm run typecheck` clean, `npm test`
+278 passed (21 files), `npm run build` OK, `npm run db:reset` applies all four migrations and the
+seed, `npm run db:test` 338 pgTAP tests pass (7 files). Execute privileges checked in the local DB:
+`assign_shift` and `reject_request` are executable by `authenticated` only, not `anon`.
+Mutation re-run: `rules.ts` `assignBlockReason` `<=` to `<` made "a requested start exactly now
+blocks assignment" fail; restored, `git diff --exit-code` clean.
+
+What was verified against the code:
+- `assign_shift` in `20261202000004` is identical to the 003 version except for `create or replace`
+  and the `requested_time_passed` check after `v_start` (diffed); signature and grants unchanged.
+- `reject_request`: `security definer` with `search_path = ''`, supervisor check first (`42501`),
+  trimmed reason 1 to 1000, row lock, open statuses only, audit row in the same transaction.
+  Concurrent reject and assign both lock the request row, so they serialize and the second gets
+  `request_not_open`.
+- Override reason privacy: it is stored only in `audit_log.details.override_reason`;
+  `audit_log` is readable by supervisors only (`audit_log_select` policy) and `decision_reason`
+  is not set by an override, so the customer never sees it. The reject reason goes to
+  `decision_reason`, which the customer list shows ("Perustelu: ...").
+- `overrideAssign` re-ranks on fresh data and calls the RPC only for an eligible or overridable
+  worker; the RPC still checks status, booking, requested time and double booking.
+- Reason forms keep the typed text after an error (controlled textarea + `startTransition`); errors
+  use `Banner` with `role="alert"`. `ScoreInfo` is a real button with `aria-expanded`/`aria-controls`.
+- All user text is React-escaped (no `dangerouslySetInnerHTML`); no emojis or em/en dashes in the diff.
+
+Findings:
+- [nit] src/features/assignment/actions.ts:86: an eligible (not near-match) worker submitted through `overrideAssign` is logged as `override_assigned` although nothing was overridden → acceptable as the plan allows it; the UI only shows the form for near-matches, so leave as is.
+- [nit] supabase/migrations/20261202000004_exceptions.sql: the hosted Supabase project must get this migration before the demo (plan risk) → make sure 007's deploy checklist applies `20261202000004` and runs `reset_demo()` afterwards.
+
+No blockers, no should-fix items. Every AC is implemented; AC1, AC3, AC6, AC7, AC10, AC11, AC12
+have unit or pgTAP tests, the UI ACs (AC2, AC4, AC5, AC8, AC9, AC13) were checked by hand at the
+implementation checkpoint as the plan's test table says. Changelog and BUG-002 status are accurate.
+
+**Verdict: Approved**
 
 ## Fix log
 <!-- /fix: each finding and how it was resolved. -->
