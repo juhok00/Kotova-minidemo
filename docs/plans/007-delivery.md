@@ -1,6 +1,6 @@
 # 007: Deploy and access code
 
-**Status:** Approved <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
+**Status:** Done <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/007-delivery
 
 ## Goal
@@ -232,6 +232,17 @@ E2E, `tests/e2e/smoke.spec.ts` (AC3 gate part, AC7):
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
+Lighter review (agreed deadline process): blockers, real bugs, gate/proxy safety, secrets, keep-alive. AC8 to AC10 happen after the merge and are not judged here.
+
+What I ran: `npm run lint`, `npm run typecheck`, `npm test` (23 files, 291 passed), `npm run build` (ok, `/paasy` static, proxy built). Gate probe with `DEMO_ACCESS_CODE` set on `next start`: `/`, `/kirjaudu`, `/asiakas`, `/tyonjohto/pyynnot/x` and a server action POST to `/kirjaudu` without the cookie all 307 to `/paasy`; `/paasy` 200; `/paasy/` 308 to `/paasy` (no loop); right cookie: `/` goes on to `/kirjaudu` and `/paasy` to `/`; a forged cookie goes to `/paasy`. The code value is not in `.next/static` nor in the `/paasy` HTML. Re-ran one mutation (`tokensMatch` length check returns true): 1 test failed as expected; restored, `git diff --exit-code` clean.
+
+Gate safety: no lock-out path found (gate off when the env var is blank, `/paasy` excluded from its own redirect, the action route skips role routing); the code stays server-only (`getAccessCode` reads a non-`NEXT_PUBLIC_` var, only imported by the proxy and the server action); the cookie holds a prefixed SHA-256, compared in constant time; trimming is the same on both sides. Keep-alive workflow is correct: secrets via env, missing secrets fail loudly, only 000 or 5xx fail. No secret keys in the repo (`git grep` for `sb_secret` and `service_role` finds only comments).
+
+- [nit] .claude/launch.json:18: a literal local test code `testi-portti-koodi` is committed. Harmless as a local value, but AC11 asks that no access code value is in the repo → never use that value on Vercel (or read it from the shell env instead of hard-coding it).
+- [nit] src/proxy.ts:42: the gate protects the Next app only. The Supabase URL and publishable key are in the static chunks (excluded from the matcher, as they must be) and the demo passwords are in the README, so someone without the code could talk to Supabase directly as a demo user. Accepted for fictional data → name it as a known limitation in KUVAUS.md in the final plan.
+- BUG-004 (URL stays at `/` after the right code) is logged as low; agreed, the fix (redirect the action straight to `/kirjaudu`) can wait.
+
+**Verdict: Approved**
 
 ## Fix log
 <!-- /fix: each finding and how it was resolved. -->
