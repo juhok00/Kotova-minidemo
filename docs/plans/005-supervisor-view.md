@@ -269,10 +269,72 @@ checked by hand (done at the checkpoint); a Playwright smoke test comes in a lat
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->
+Written from the ACs before reading the implementation. Lighter process agreed with the user:
+unit tests only, no Playwright.
+
+`buildQueue` (AC2), `src/features/change-requests/queue.test.ts`
+- AC2: keeps `new` and `awaiting_customer`, drops `approved`, `rejected` (and other closed statuses).
+- AC2: urgency uses `min(original start, requested start)`: a move to an earlier time under 24 h
+  from now is short notice even though the original start is days away.
+- AC2: a request filed long ago with exactly 24 h left is advance; one minute less is short notice
+  (computed at call time, not at filing time).
+- AC2: a booking that already started ranks first as in progress.
+- AC2: order is in progress, short notice, advance; inside a tier the earliest affected start first.
+- AC2: empty input gives an empty queue.
+- `affectedStartOf`: earlier of the two, booking start when no requested start.
+
+`timelineLayout` / `positionInWindow` (AC4), `src/features/bookings/timeline.test.ts`
+- AC4: an item inside the window gets left/width percent from the 06:00 to 23:00 Helsinki window.
+- AC4: an item crossing 06:00 is clipped to start at 0 %; one crossing 23:00 ends at 100 %.
+- AC4: items fully before 06:00 or after 23:00 are dropped; zero items gives an empty list.
+- AC4: on the spring (2026-03-29) and autumn (2026-10-25) DST days the window is still 06:00 to
+  23:00 local, and an item at 12:00 local sits at the same percent as on a normal day.
+- `timelineItemLabel`: shift label carries site, clock and duration; reserve "Reservissä";
+  absence "Poissa: <syy>" (AC3 text contract).
+
+`assignBlockReason` (AC12), `assignErrorMessage` (AC11), `parseAssignInput`,
+`isEligibleWorker` (AC10), `src/features/assignment/rules.test.ts`
+- AC12: null for `new` + scheduled + start in the future.
+- AC12: `awaiting_customer` gives "Odottaa asiakkaan valintaa"; `approved`/`rejected` give
+  "Pyyntö on jo käsitelty"; cancelled booking gives "Varaus on peruttu"; start exactly now and
+  start in the past give "Siivous on jo alkanut".
+- AC11: every listed code maps to its message; unknown code, null and undefined give the generic message.
+- AC10: `parseAssignInput` rejects a malformed uuid for either id, accepts two valid uuids.
+- AC10: `isEligibleWorker` true only for a worker in `eligible`; false for a near-match or an
+  unknown id.
+
+`toWorkerData`, `buildMatchRequest` (AC8, AC7), `src/features/assignment/context.test.ts`
+- AC8: cancelled shifts are dropped, past active shifts are kept, each shift has site id and
+  area, ranges are parsed to Dates.
+- AC8: unknown skill and qualification values are dropped.
+- AC8: `buildMatchRequest` for a move with only a new start keeps the old duration and tasks.
+- AC8: a scope request with only tasks keeps the old start and duration, uses the new tasks.
+- AC8: a scope request with only a new duration keeps the old start.
+- AC8: current worker id from the active shift; null when there is none.
+- AC8: urgency is read-time (short notice when under 24 h from `now`).
+- AC7: `rankCandidates` on `toWorkerData` output: a reserve volunteer over contract hours is
+  eligible, a worker with a different-area shift inside the 30 min buffer is a near-match.
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| queue: AC2 keeps only new and awaiting_customer | `queue.ts`: filter replaced by `() => true` | Yes (closed statuses listed) | Yes |
+| queue: AC2 requested start earlier counts | `queue.ts`: `computeUrgency(original, null, now)` | Yes ('advance' instead of 'short_notice') | Yes |
+| queue: AC2 orders by tier, then affected start | `queue.ts`: `.sort(compareQueueItems)` to `.slice()` | Yes (input order returned) | Yes |
+| timeline: AC4 clips item crossing 06:00 | `timeline.ts`: `Math.max(start, windowStart)` removed | Yes (left -5.88 %) | Yes |
+| timeline: AC4 drops items fully outside | `timeline.ts`: `end <= start` to `end < start` | Yes (zero-width items kept) | Yes |
+| timeline: AC4 spring DST day | `timeline.ts`: window start = local midnight + 6 h | Yes (31.25 % instead of 35.29 %) | Yes |
+| rules: AC12 start exactly now has started | `rules.ts`: `<= now` to `< now` | Yes (null returned) | Yes |
+| rules: AC12 cancelled booking | `rules.ts`: cancelled check `if (false)` | Yes (null returned) | Yes |
+| rules: AC10 near-match is not eligible | `rules.ts`: `isEligibleWorker` also searches near-matches | Yes (true returned) | Yes |
+| context: AC8 drops cancelled shifts | `context.ts`: `status === 'active'` filter removed | Yes (cancelled shift kept) | Yes |
+| context: AC8 keeps only known skills | `context.ts`: skills not filtered | Yes (unknown skill kept) | Yes |
+| context: AC8 current worker from active shift | `context.ts`: `currentWorkerId: null` | Yes (null instead of 'sanna') | Yes |
+| context: AC8 read-time urgency | `context.ts`: `urgency: 'advance'` | Yes ('advance' instead of 'short_notice') | Yes |
+| context: AC8 move with only a new start | `context.ts`: `range: detail.booking.range` | Yes (old range returned) | Yes |
+
+Each check: file clean before, smallest mutation, only that test run and failed for the expected
+reason, `git checkout`, `git diff --exit-code` clean, test passing again. No bugs found.
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
