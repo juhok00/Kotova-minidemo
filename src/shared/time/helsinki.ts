@@ -55,3 +55,37 @@ export function formatHelsinkiClock(date: Date): string {
   const local = inHelsinki(date);
   return `${local.getHours()}.${String(local.getMinutes()).padStart(2, '0')}`;
 }
+
+const FINNISH_WEEKDAYS = ['su', 'ma', 'ti', 'ke', 'to', 'pe', 'la'] as const;
+
+/** Finnish date and time in Helsinki, for example 'ti 8.12.2026 klo 9.00'. */
+export function formatHelsinkiDateTime(date: Date): string {
+  const local = inHelsinki(date);
+  const weekday = FINNISH_WEEKDAYS[local.getDay()];
+  const day = `${local.getDate()}.${local.getMonth() + 1}.${local.getFullYear()}`;
+  return `${weekday} ${day} klo ${formatHelsinkiClock(date)}`;
+}
+
+/** The Helsinki calendar date as 'yyyy-MM-dd', the value format of `<input type="date">`. */
+export function helsinkiDateInput(date: Date): string {
+  const local = inHelsinki(date);
+  const month = String(local.getMonth() + 1).padStart(2, '0');
+  const day = String(local.getDate()).padStart(2, '0');
+  return `${local.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * The instant for a Helsinki date ('yyyy-MM-dd') and wall-clock time ('HH:mm'), or null when the
+ * date does not exist (for example 2026-02-30). Independent of the browser's or server's zone.
+ */
+export function helsinkiDateTimeFromInput(dateInput: string, clock: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateInput);
+  if (!match) return null;
+  const [year, month, day] = match.slice(1).map(Number);
+  const { hours, minutes } = parseClock(clock);
+  const local = new TZDate(year, month - 1, day, hours, minutes, HELSINKI_TZ);
+  if (local.getFullYear() !== year || local.getMonth() !== month - 1 || local.getDate() !== day) {
+    return null;
+  }
+  return toPlainDate(local);
+}

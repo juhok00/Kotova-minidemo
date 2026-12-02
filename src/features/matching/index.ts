@@ -12,7 +12,7 @@ export {
   type ChangeRequestFields,
 } from './request';
 export { SCORE_WEIGHTS, type ScoreWeights } from './scoring';
-export { SKILL_LABELS, TASK_SKILLS, requiredSkillsForTasks } from './tasks';
+export { SKILL_LABELS, TASK_LABELS, TASK_SKILLS, requiredSkillsForTasks } from './tasks';
 export { QUALIFICATIONS, SKILLS, TASKS } from './types';
 export type {
   AlternativeSlot,

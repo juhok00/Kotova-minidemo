@@ -1,0 +1,19 @@
+export const ROLES = ['supervisor', 'customer'] as const;
+export type Role = (typeof ROLES)[number];
+
+/** Where each role lands after login. */
+export const ROLE_HOME: Readonly<Record<Role, string>> = {
+  supervisor: '/tyonjohto',
+  customer: '/asiakas',
+};
+
+/**
+ * The role from `app_metadata.role` in the verified JWT claims. Users cannot edit app_metadata,
+ * so this is the same value the RLS helpers read. Null when missing or unknown.
+ */
+export function roleFromClaims(claims: Record<string, unknown> | null): Role | null {
+  const metadata = claims?.app_metadata;
+  if (typeof metadata !== 'object' || metadata === null) return null;
+  const role = (metadata as Record<string, unknown>).role;
+  return ROLES.find((known) => known === role) ?? null;
+}

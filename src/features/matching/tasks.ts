@@ -9,6 +9,15 @@ export const TASK_SKILLS: Readonly<Record<Task, Skill>> = {
   tehodesinfiointi: 'desinfiointi',
 };
 
+/** Finnish task names for the UI. */
+export const TASK_LABELS: Readonly<Record<Task, string>> = {
+  perussiivous: 'Perussiivous',
+  ikkunanpesu: 'Ikkunanpesu',
+  lattianhoito: 'Lattianhoito',
+  keittiosiivous: 'Keittiösiivous',
+  tehodesinfiointi: 'Tehodesinfiointi',
+};
+
 export const SKILL_LABELS: Readonly<Record<Skill, string>> = {
   perus: 'perussiivous',
   ikkunat: 'ikkunat',

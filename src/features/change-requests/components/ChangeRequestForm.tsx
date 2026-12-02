@@ -1,0 +1,226 @@
+'use client';
+
+import Link from 'next/link';
+import { startTransition, useActionState, useState, type FormEvent } from 'react';
+import { TASK_LABELS, TASKS, type Task } from '@/features/matching';
+import { Banner, Button, buttonClasses } from '@/shared/ui';
+import { createChangeRequest, type CreateRequestState } from '../actions';
+import {
+  DURATION_OPTIONS,
+  NOTE_MAX_LENGTH,
+  START_TIME_OPTIONS,
+  type ChangeRequestField,
+} from '../schemas';
+import type { RequestKind } from '../types';
+
+const INITIAL_STATE: CreateRequestState = { fieldErrors: {}, error: null };
+
+const inputClasses =
+  'mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-sky-700';
+
+export type ChangeRequestFormDefaults = {
+  date: string;
+  time: string;
+  durationMinutes: number;
+  tasks: readonly Task[];
+};
+
+function FieldError({ field, message }: { field: ChangeRequestField; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={`${field}-error`} className="mt-1 text-sm text-red-700">
+      {message}
+    </p>
+  );
+}
+
+function durationLabel(minutes: number): string {
+  return `${String(minutes / 60).replace('.', ',')} h`;
+}
+
+/**
+ * The form keeps its own state (controlled inputs), so the customer's input stays in place when
+ * the server returns a validation or database error.
+ */
+export function ChangeRequestForm({
+  bookingId,
+  defaults,
+}: {
+  bookingId: string;
+  defaults: ChangeRequestFormDefaults;
+}) {
+  const [state, formAction, pending] = useActionState(
+    createChangeRequest.bind(null, bookingId),
+    INITIAL_STATE,
+  );
+  const [kind, setKind] = useState<RequestKind>('move');
+  const [date, setDate] = useState(defaults.date);
+  const [time, setTime] = useState(defaults.time);
+  const [duration, setDuration] = useState(String(defaults.durationMinutes));
+  const [tasks, setTasks] = useState<Task[]>([...defaults.tasks]);
+  const [note, setNote] = useState('');
+  const errors = state.fieldErrors;
+
+  // React resets a form after an action passed to `action`, which would put the controlled
+  // selects back to their first option while the state still shows the old values. Submitting
+  // through a transition keeps the customer's input in place after a server error.
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
+
+  function describedBy(field: ChangeRequestField): string | undefined {
+    return errors[field] ? `${field}-error` : undefined;
+  }
+
+  function toggleTask(task: Task) {
+    setTasks((current) =>
+      current.includes(task) ? current.filter((item) => item !== task) : [...current, task],
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+      {state.error && <Banner tone="error">{state.error}</Banner>}
+
+      <fieldset>
+        <legend className="text-sm font-medium">Mitä haluat muuttaa?</legend>
+        <div className="mt-2 flex flex-wrap gap-4">
+          <label className="flex items-center gap-2">
+            <input
+              type="radio"
+              name="kind"
+              value="move"
+              checked={kind === 'move'}
+              onChange={() => setKind('move')}
+            />
+            Siirrä toiseen aikaan
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="radio"
+              name="kind"
+              value="scope"
+              checked={kind === 'scope'}
+              onChange={() => setKind('scope')}
+            />
+            Muuta kestoa tai tehtäviä
+          </label>
+        </div>
+        <FieldError field="kind" message={errors.kind} />
+      </fieldset>
+
+      {kind === 'move' ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="date" className="text-sm font-medium">
+              Uusi päivä
+            </label>
+            <input
+              id="date"
+              name="date"
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+              aria-invalid={Boolean(errors.date)}
+              aria-describedby={describedBy('date')}
+              className={inputClasses}
+            />
+            <FieldError field="date" message={errors.date} />
+          </div>
+          <div>
+            <label htmlFor="time" className="text-sm font-medium">
+              Aloitusaika (Suomen aikaa)
+            </label>
+            <select
+              id="time"
+              name="time"
+              value={time}
+              onChange={(event) => setTime(event.target.value)}
+              aria-invalid={Boolean(errors.time)}
+              aria-describedby={describedBy('time')}
+              className={inputClasses}
+            >
+              {START_TIME_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option.replace(':', '.')}
+                </option>
+              ))}
+            </select>
+            <FieldError field="time" message={errors.time} />
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div>
+            <label htmlFor="duration" className="text-sm font-medium">
+              Kesto
+            </label>
+            <select
+              id="duration"
+              name="duration"
+              value={duration}
+              onChange={(event) => setDuration(event.target.value)}
+              aria-invalid={Boolean(errors.duration)}
+              aria-describedby={describedBy('duration')}
+              className={inputClasses}
+            >
+              {DURATION_OPTIONS.map((minutes) => (
+                <option key={minutes} value={String(minutes)}>
+                  {durationLabel(minutes)}
+                </option>
+              ))}
+            </select>
+            <FieldError field="duration" message={errors.duration} />
+          </div>
+          <fieldset aria-describedby={describedBy('tasks')}>
+            <legend className="text-sm font-medium">Tehtävät</legend>
+            <div className="mt-2 flex flex-col gap-2">
+              {TASKS.map((task) => (
+                <label key={task} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    name="tasks"
+                    value={task}
+                    checked={tasks.includes(task)}
+                    onChange={() => toggleTask(task)}
+                  />
+                  {TASK_LABELS[task]}
+                </label>
+              ))}
+            </div>
+            <FieldError field="tasks" message={errors.tasks} />
+          </fieldset>
+        </div>
+      )}
+
+      <div>
+        <label htmlFor="note" className="text-sm font-medium">
+          Lisätietoa (vapaaehtoinen)
+        </label>
+        <textarea
+          id="note"
+          name="note"
+          rows={3}
+          maxLength={NOTE_MAX_LENGTH}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          aria-invalid={Boolean(errors.note)}
+          aria-describedby={describedBy('note')}
+          className={inputClasses}
+        />
+        <FieldError field="note" message={errors.note} />
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={pending}>
+          {pending ? 'Lähetetään...' : 'Lähetä muutospyyntö'}
+        </Button>
+        <Link href="/asiakas" className={buttonClasses('secondary')}>
+          Peruuta
+        </Link>
+      </div>
+    </form>
+  );
+}
