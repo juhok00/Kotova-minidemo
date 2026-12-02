@@ -34,11 +34,11 @@ export const SCORE_PART_LABELS: Readonly<Record<ScorePartKey, string>> = {
   fairness: 'tasapuolisuus',
   familiarity: 'kohde tuttu',
   continuity: 'nykyinen siivooja',
-  reserve: 'reservi',
+  reserve: 'varalla',
 };
 
 function fairnessText(evaluation: WorkerEvaluation): string {
-  if (evaluation.inReserve) return 'Tasapuolisuus: ei lasketa reserviläisille';
+  if (evaluation.inReserve) return 'Tasapuolisuus: ei lasketa varalla oleville';
   const percent = Math.round(fairnessShare(evaluation) * 100);
   return `Tasapuolisuus: sopimustunneista vapaana ${percent} % tällä viikolla`;
 }
@@ -80,7 +80,7 @@ export function scoreParts(evaluation: WorkerEvaluation, urgency: UrgencyTier): 
       key: 'reserve',
       points: evaluation.inReserve ? weights.reserve : 0,
       max: weights.reserve,
-      text: evaluation.inReserve ? 'Reservissä tähän aikaan' : 'Ei reservissä',
+      text: evaluation.inReserve ? 'Varalla tähän aikaan' : 'Ei varalla',
     },
   ];
 }

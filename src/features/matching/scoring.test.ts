@@ -101,7 +101,7 @@ describe('AC1: scoreParts on ranked candidates', () => {
     ).toEqual([
       [0, 'Kohde ei tuttu'],
       [0, 'Ei nykyinen siivooja'],
-      [0, 'Ei reservissä'],
+      [0, 'Ei varalla'],
     ]);
     expect(find(req, workers, 'current').scoreParts[2]).toMatchObject({
       points: 20,
@@ -109,15 +109,15 @@ describe('AC1: scoreParts on ranked candidates', () => {
     });
     expect(find(req, workers, 'reserve').scoreParts[3]).toMatchObject({
       points: 10,
-      text: 'Reservissä tähän aikaan',
+      text: 'Varalla tähän aikaan',
     });
   });
 
-  it('AC1: a reserve volunteer gets 0 fairness points with "ei lasketa reserviläisille"', () => {
+  it('AC1: a reserve volunteer gets 0 fairness points with "ei lasketa varalla oleville"', () => {
     const part = find(request(), [worker({ id: 'r', reserveSlots: reserve })], 'r').scoreParts[0];
     expect(part.key).toBe('fairness');
     expect(part.points).toBe(0);
-    expect(part.text).toContain('ei lasketa reserviläisille');
+    expect(part.text).toContain('ei lasketa varalla oleville');
   });
 
   it('AC1: a cleaner with free contract hours gets fairness points with the free share in the text', () => {
@@ -141,7 +141,7 @@ describe('AC3: seed scenario 3 shape (short notice, familiar reserve volunteer, 
       ['continuity', 0, 40],
       ['reserve', 30, 30],
     ]);
-    expect(c.scoreParts[0].text).toContain('ei lasketa reserviläisille');
+    expect(c.scoreParts[0].text).toContain('ei lasketa varalla oleville');
     expect(c.score).toBe(50);
   });
 });

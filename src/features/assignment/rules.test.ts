@@ -179,7 +179,7 @@ describe('006 AC10: assignBlockReason refuses a requested time that has passed (
 describe('006 AC6 and AC10: new assign error messages', () => {
   it.each([
     ['reason_required', 'Kirjoita perustelu.'],
-    ['not_overridable', 'Siivoojaa ei voi enää määrätä ohituksella. Ehdokkaat on päivitetty.'],
+    ['not_overridable', 'Siivoojaa ei voi enää määrätä poikkeuksena. Ehdokkaat on päivitetty.'],
     ['requested_time_passed', 'Pyydetty aika on jo mennyt.'],
   ])('006: maps %s to its message', (code, message) => {
     expect(assignErrorMessage(code)).toBe(message);
@@ -255,9 +255,9 @@ describe('006 AC6: isOverridableWorker', () => {
 });
 
 describe('006 AC5: assignedPath', () => {
-  it('006 AC5: adds ohitus=1 only for an override', () => {
+  it('006 AC5: adds poikkeus=1 only for an override', () => {
     expect(assignedPath('r1', 'w1', { override: true })).toBe(
-      '/tyonjohto/pyynnot/r1?maaratty=1&aiempi=w1&ohitus=1',
+      '/tyonjohto/pyynnot/r1?maaratty=1&aiempi=w1&poikkeus=1',
     );
     expect(assignedPath('r1', 'w1')).toBe('/tyonjohto/pyynnot/r1?maaratty=1&aiempi=w1');
     expect(assignedPath('r1', null, { override: false })).toBe('/tyonjohto/pyynnot/r1?maaratty=1');

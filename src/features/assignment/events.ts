@@ -25,8 +25,8 @@ export function describeEvent(
     case 'override_assigned': {
       const reason = text(event.details.override_reason);
       return reason
-        ? `Määrätty ohituksella: ${worker}. Perustelu: ${reason}`
-        : `Määrätty ohituksella: ${worker}`;
+        ? `Määrätty poikkeuksena: ${worker}. Perustelu: ${reason}`
+        : `Määrätty poikkeuksena: ${worker}`;
     }
     case 'assign_conflict':
       return `Määräys epäonnistui, ${worker} ehdittiin varata`;
@@ -49,7 +49,7 @@ export function describeEvent(
 export const EVENT_FILTERS = {
   kaikki: { label: 'Kaikki', actions: null },
   maaraykset: { label: 'Määräykset', actions: ['assigned', 'override_assigned'] },
-  ohitukset: { label: 'Ohitukset', actions: ['override_assigned'] },
+  poikkeukset: { label: 'Poikkeukset', actions: ['override_assigned'] },
   hylkaykset: { label: 'Hylkäykset', actions: ['rejected'] },
   pyynnot: { label: 'Pyynnöt', actions: ['request_created'] },
 } as const satisfies Record<string, { label: string; actions: readonly string[] | null }>;
@@ -58,5 +58,7 @@ export type EventFilterKey = keyof typeof EVENT_FILTERS;
 
 /** The filter for a `?tyyppi=` value; anything unknown shows all events. */
 export function eventFilterKey(value: unknown): EventFilterKey {
-  return typeof value === 'string' && value in EVENT_FILTERS ? (value as EventFilterKey) : 'kaikki';
+  return typeof value === 'string' && Object.hasOwn(EVENT_FILTERS, value)
+    ? (value as EventFilterKey)
+    : 'kaikki';
 }

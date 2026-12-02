@@ -14,7 +14,7 @@ When a bug is fixed, set its status to `Fixed (#NNN)` and keep the entry.
   3. No filter button is highlighted.
 - **Expected:** `eventFilterKey('toString')` returns `'kaikki'` (use `Object.hasOwn`), and "Kaikki" is highlighted.
 - **Severity:** low (only reachable by editing the URL; no crash, no data exposure)
-- **Status:** Open
+- **Status:** Fixed (#009)
 
 ## BUG-004: after the right access code the address bar stays at `/`
 - **Found:** 2026-12-02, during #007 (tests)

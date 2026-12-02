@@ -9,6 +9,12 @@ const LINKS = [
     label: 'Jono',
     matches: ['/tyonjohto', '/tyonjohto/pyynnot', '/tyonjohto/varaukset'],
   },
+  { href: '/tyonjohto/kalenteri', label: 'Kalenteri', matches: ['/tyonjohto/kalenteri'] },
+  {
+    href: '/tyonjohto/testikalenteri',
+    label: 'Testikalenteri',
+    matches: ['/tyonjohto/testikalenteri'],
+  },
   { href: '/tyonjohto/siivoojat', label: 'Siivoojat', matches: ['/tyonjohto/siivoojat'] },
   { href: '/tyonjohto/tapahtumat', label: 'Tapahtumat', matches: ['/tyonjohto/tapahtumat'] },
 ] as const;

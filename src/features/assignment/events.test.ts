@@ -18,12 +18,12 @@ describe('AC11: describeEvent', () => {
   it('AC11: override_assigned shows the cleaner and the reason', () => {
     expect(
       line('override_assigned', { worker_id: 'w-pekka', override_reason: 'Ainoa vapaa' }),
-    ).toBe('Määrätty ohituksella: Pekka Virtanen. Perustelu: Ainoa vapaa');
+    ).toBe('Määrätty poikkeuksena: Pekka Virtanen. Perustelu: Ainoa vapaa');
   });
 
   it('AC11: override_assigned without a reason still names the cleaner', () => {
     expect(line('override_assigned', { worker_id: 'w-pekka' })).toBe(
-      'Määrätty ohituksella: Pekka Virtanen',
+      'Määrätty poikkeuksena: Pekka Virtanen',
     );
   });
 
@@ -64,15 +64,15 @@ describe('plan 008 AC11: events page', () => {
   });
 
   it('AC11 (008): eventFilterKey keeps known keys and falls back to kaikki', () => {
-    expect(eventFilterKey('ohitukset')).toBe('ohitukset');
+    expect(eventFilterKey('poikkeukset')).toBe('poikkeukset');
     expect(eventFilterKey('pyynnot')).toBe('pyynnot');
     expect(eventFilterKey('tuntematon')).toBe('kaikki');
     expect(eventFilterKey(undefined)).toBe('kaikki');
-    expect(eventFilterKey(['ohitukset'])).toBe('kaikki');
+    expect(eventFilterKey(['poikkeukset'])).toBe('kaikki');
   });
 
   // BUG-005: inherited object keys pass as filters.
-  it.skip('AC11 (008): inherited object keys such as toString fall back to kaikki', () => {
+  it('AC11 (008): inherited object keys such as toString fall back to kaikki', () => {
     expect(eventFilterKey('toString')).toBe('kaikki');
     expect(eventFilterKey('constructor')).toBe('kaikki');
   });
@@ -88,7 +88,7 @@ describe('plan 008 AC11: events page', () => {
 
     expect(shown('kaikki')).toEqual(ALL);
     expect(shown('maaraykset')).toEqual(['assigned', 'override_assigned']);
-    expect(shown('ohitukset')).toEqual(['override_assigned']);
+    expect(shown('poikkeukset')).toEqual(['override_assigned']);
     expect(shown('hylkaykset')).toEqual(['rejected']);
     expect(shown('pyynnot')).toEqual(['request_created']);
   });

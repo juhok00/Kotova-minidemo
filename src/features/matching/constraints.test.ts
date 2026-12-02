@@ -26,7 +26,7 @@ describe('AC4: availability and absences', () => {
   it('AC4: one minute past the window end fails with unavailable (overridable)', () => {
     const result = check(request(), worker({ id: 'w', availability: wed('10:00', '12:59') }));
     expect(result.violations).toEqual([
-      { code: 'unavailable', overridable: true, text: 'Ei työaikaa tähän aikaan eikä reserviä' },
+      { code: 'unavailable', overridable: true, text: 'Ei työaikaa tähän aikaan eikä varalla' },
     ]);
   });
 

@@ -53,7 +53,7 @@ export function QueueTable({ rows, now }: { rows: readonly DashboardRow[]; now: 
                 ))}
               </td>
               <td
-                className={`px-4 py-3 font-semibold ${row.eligibleCount === 0 ? 'text-red-700' : ''}`}
+                className={`px-4 py-3 font-semibold ${row.status === 'new' && row.eligibleCount === 0 ? 'text-red-700' : ''}`}
               >
                 {row.eligibleCount}
               </td>

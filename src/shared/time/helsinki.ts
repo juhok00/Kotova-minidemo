@@ -1,5 +1,5 @@
 import { TZDate } from '@date-fns/tz';
-import { addDays, addWeeks, getISODay, startOfISOWeek } from 'date-fns';
+import { addDays, addWeeks, getISODay, getISOWeek, startOfISOWeek } from 'date-fns';
 
 /** Every date and time in the demo is shown and reasoned about in this zone. */
 export const HELSINKI_TZ = 'Europe/Helsinki';
@@ -122,4 +122,9 @@ export function formatTimeUntil(target: Date, now: Date): string {
     return diff < MINUTE_MS ? 'alkaa alle minuutin kuluttua' : `alkaa ${formatSpan(diff)} kuluttua`;
   }
   return -diff < MINUTE_MS ? 'alkoi juuri' : `alkoi ${formatSpan(-diff)} sitten`;
+}
+
+/** ISO week number of the Helsinki day of `date`, for example 49. */
+export function isoWeekNumberInHelsinki(date: Date): number {
+  return getISOWeek(inHelsinki(date));
 }

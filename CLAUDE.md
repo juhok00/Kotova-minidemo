@@ -37,7 +37,7 @@ docs in `node_modules/next/dist/docs/` before writing Next.js code (see `AGENTS.
 ### Layout (by business domain)
 
 - `src/app/`: thin routes only, Finnish URLs (`/kirjaudu`, `/asiakas`, `/tyonjohto`, `/tyonjohto/pyynnot/[id]`).
-- `src/features/<domain>/`: `auth`, `access` (demo access code gate), `bookings`, `change-requests`, `matching`, `assignment`, `demo`, `supervisor` (dashboard shell and front page), `cleaners` (cleaners overview).
+- `src/features/<domain>/`: `auth`, `access` (demo access code gate), `bookings`, `change-requests`, `matching`, `assignment`, `demo`, `supervisor` (dashboard shell and front page), `cleaners` (cleaners overview), `calendar` (week and month views).
   Each holds its own components, actions, queries, zod schemas and domain constants.
 - `src/shared/`: `supabase/` clients, `time/` Helsinki helpers, `ui/` generic components.
 - `supabase/`: `config.jsonc`, migrations, `seed.sql`, pgTAP tests. No manual changes in the Supabase dashboard.

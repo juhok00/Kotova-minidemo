@@ -56,7 +56,7 @@ export function timelineItemLabel(item: TimelineItem): string {
     case 'shift':
       return `${item.siteName}, ${formatClockAndLength(item.range)}`;
     case 'reserve':
-      return `Reservissä, ${formatClockAndLength(item.range)}`;
+      return `Varalla, ${formatClockAndLength(item.range)}`;
     case 'absence':
       return item.reason.trim() ? `Poissa: ${item.reason.trim()}` : 'Poissa';
   }

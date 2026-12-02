@@ -127,7 +127,7 @@ export function DayTimeline({ day, rows, highlight, markBookingId }: DayTimeline
             aria-hidden="true"
             className="inline-block h-3 w-4 border border-dashed border-green-600 bg-green-50"
           />
-          Reservissä
+          Varalla
         </li>
         <li className="flex items-center gap-1">
           <span
