@@ -3,7 +3,11 @@ export { findAlternativeSlots } from './alternatives';
 export { OVERRIDABLE_CODES, TRAVEL_BUFFER_MINUTES } from './constraints';
 export { formatHours } from './explain';
 export { HARD_WEEKLY_CAP_MINUTES } from './hours';
-export { QUALIFICATION_LABELS } from './qualifications';
+export {
+  QUALIFICATION_HINTS,
+  QUALIFICATION_LABELS,
+  QUALIFICATION_SHORT_LABELS,
+} from './qualifications';
 export { rankCandidates } from './rank';
 export {
   resolveRequestedRange,

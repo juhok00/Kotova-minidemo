@@ -3,6 +3,15 @@
 Ideas and requests that are outside the plan they came up in. Each becomes its own plan
 (`/plan`) when picked up. Add new entries at the top.
 
+## Profile pages for sites, customers and cleaners, with messaging
+- **Raised:** 2026-12-02, while choosing layout D
+- **What:** every site, customer and cleaner has its own information page (contact details,
+  skills and qualifications, regular cleaner, history of visits and requests), reachable by
+  clicking their name anywhere in the supervisor view. Later, messaging from the profile (for
+  example asking a cleaner to take an extra shift, or telling a customer about a change).
+- **Likely touches:** new routes under `/tyonjohto`, queries, a messages table with RLS, possibly
+  a cleaner role and view (shares ground with the invites entry below).
+
 ## Regular cleaner per site (vakiosiivooja) and recurring bookings
 - **Raised:** 2026-12-02, at the #006 checkpoint. The user rates this **very important**: the
   regular cleaner must always come first in the suggestions.

@@ -38,7 +38,25 @@ export function describeEvent(
       return 'Ajat ehdotettu';
     case 'slot_chosen':
       return 'Asiakas valitsi ajan';
+    case 'demo_reset':
+      return 'Demodata palautettu';
     default:
       return 'Muu tapahtuma';
   }
+}
+
+/** Filters on the events page (`?tyyppi=`), each a set of audit actions; null means all. */
+export const EVENT_FILTERS = {
+  kaikki: { label: 'Kaikki', actions: null },
+  maaraykset: { label: 'Määräykset', actions: ['assigned', 'override_assigned'] },
+  ohitukset: { label: 'Ohitukset', actions: ['override_assigned'] },
+  hylkaykset: { label: 'Hylkäykset', actions: ['rejected'] },
+  pyynnot: { label: 'Pyynnöt', actions: ['request_created'] },
+} as const satisfies Record<string, { label: string; actions: readonly string[] | null }>;
+
+export type EventFilterKey = keyof typeof EVENT_FILTERS;
+
+/** The filter for a `?tyyppi=` value; anything unknown shows all events. */
+export function eventFilterKey(value: unknown): EventFilterKey {
+  return typeof value === 'string' && value in EVENT_FILTERS ? (value as EventFilterKey) : 'kaikki';
 }

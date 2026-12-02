@@ -13,8 +13,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 - Supervisor view: open change requests in urgency order with a live countdown to the start, a day timeline per cleaner (shifts, reserve slots, absences) with day navigation, a request detail page with ranked cleaners and Finnish explanations plus read-only near-matches, one-click assignment with a confirmation view and friendly messages when the cleaner was taken or no longer fits, and a "Palauta demodata" button that restores the demo data after confirmation (#005).
 - Exception handling for the supervisor: an "i" button next to each cleaner's points shows how they were given and the weights for the request's urgency; a near-match whose problems may be overridden can be assigned with a reason (recorded in the event log only); any open request can be rejected with a reason the customer sees; the request page lists its events ("Tapahtumat") (#006).
 - Demo access code: when `DEMO_ACCESS_CODE` is set, every page first asks for the code at `/paasy` and remembers it for 30 days; Playwright smoke test setup (`npm run test:e2e`); a keep-alive job so the hosted Supabase project does not pause; README section on the deployed demo (#007).
+- Supervisor dashboard (layout D): a side menu on every supervisor page, summary cards and a request table with the number of suitable cleaners, "Tänään" with time ranges like "8.00 - 10.30 (2 h 30 min)", a page for every booking, a cleaners page with skills, qualifications, contract and this week's hours, an events page with filters, and clear texts for zero-hour contracts; one zero-hour cleaner in the demo data (#008).
 
 ### Changed
+- The supervisor front page no longer shows the day timeline; today's shifts are a table and the calendar follows in plan 009 (#008).
 - The supervisor role is shown as "Työvuorosuunnittelija" in the UI (#006).
 
 ### Fixed

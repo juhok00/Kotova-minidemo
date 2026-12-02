@@ -154,22 +154,13 @@ type DetailRow = RequestFieldsRow & {
   } | null;
 };
 
-/** One request for the supervisor, or null when the id is malformed or unknown. */
-export async function getRequestDetail(id: string): Promise<RequestDetail | null> {
-  if (!z.uuid().safeParse(id).success) return null;
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from('change_requests')
-    .select(
-      `${REQUEST_FIELDS}, customer_note, decision_reason, ` +
-        'booking:bookings(id, during, tasks, status, ' +
-        'site:sites(id, name, address, area, required_qualifications, customer:customers(name)), ' +
-        'shifts(status, worker:workers(id, name)))',
-    )
-    .eq('id', id)
-    .maybeSingle();
-  if (error) throw new Error(`Could not load the request: ${error.message}`);
-  const row = data as unknown as DetailRow | null;
+const DETAIL_SELECT =
+  `${REQUEST_FIELDS}, customer_note, decision_reason, ` +
+  'booking:bookings(id, during, tasks, status, ' +
+  'site:sites(id, name, address, area, required_qualifications, customer:customers(name)), ' +
+  'shifts(status, worker:workers(id, name)))';
+
+function toRequestDetail(row: DetailRow | null): RequestDetail | null {
   const booking = row?.booking;
   const site = booking?.site;
   if (!row || !booking || !site) return null;
@@ -195,4 +186,39 @@ export async function getRequestDetail(id: string): Promise<RequestDetail | null
     },
     currentWorker: activeShift?.worker ?? null,
   };
+}
+
+/** One request for the supervisor, or null when the id is malformed or unknown. */
+export async function getRequestDetail(id: string): Promise<RequestDetail | null> {
+  if (!z.uuid().safeParse(id).success) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('change_requests')
+    .select(DETAIL_SELECT)
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw new Error(`Could not load the request: ${error.message}`);
+  return toRequestDetail(data as unknown as DetailRow | null);
+}
+
+/** Every open request (new or awaiting the customer) with its details, for the dashboard. */
+export async function getOpenRequestDetails(): Promise<RequestDetail[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('change_requests')
+    .select(DETAIL_SELECT)
+    .in('status', [...OPEN_STATUSES]);
+  if (error) throw new Error(`Could not load open requests: ${error.message}`);
+  return (data as unknown as DetailRow[]).flatMap((row) => toRequestDetail(row) ?? []);
+}
+
+/** How many requests are open, for the menu badge. */
+export async function countOpenRequests(): Promise<number> {
+  const supabase = await createSupabaseServerClient();
+  const { count, error } = await supabase
+    .from('change_requests')
+    .select('id', { count: 'exact', head: true })
+    .in('status', [...OPEN_STATUSES]);
+  if (error) throw new Error(`Could not count open requests: ${error.message}`);
+  return count ?? 0;
 }

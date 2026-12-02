@@ -1,71 +1,63 @@
 import Link from 'next/link';
-import { AppHeader, requireRole } from '@/features/auth';
-import { DayTimeline, getDayTimeline } from '@/features/bookings';
-import { getSupervisorQueue, RequestQueue } from '@/features/change-requests';
-import { ResetDemoButton } from '@/features/demo';
-import {
-  addHelsinkiDays,
-  formatHelsinkiDateTime,
-  helsinkiDateInput,
-  helsinkiDayFromParam,
-} from '@/shared/time';
+import { requireRole } from '@/features/auth';
+import { formatHelsinkiDate } from '@/features/bookings';
+import { getDashboard, QueueTable, SummaryCards, TodayTable } from '@/features/supervisor';
+import { addHelsinkiDays, helsinkiDateInput, helsinkiDayFromParam } from '@/shared/time';
 import { Banner } from '@/shared/ui';
 
 function dayHref(day: Date): string {
-  return `/tyonjohto?paiva=${helsinkiDateInput(day)}#aikajana`;
-}
-
-/** 'ti 8.12.2026' from 'ti 8.12.2026 klo 12.00'. */
-function dayLabel(day: Date): string {
-  return formatHelsinkiDateTime(day).split(' klo ')[0];
+  return `/tyonjohto?paiva=${helsinkiDateInput(day)}#paivan-vuorot`;
 }
 
 export default async function SupervisorPage({ searchParams }: PageProps<'/tyonjohto'>) {
-  const user = await requireRole('supervisor');
-  const { paiva, palautettu, virhe } = await searchParams;
+  await requireRole('supervisor');
+  const { palautettu, virhe, paiva } = await searchParams;
   const now = new Date();
   const day = helsinkiDayFromParam(paiva, now);
-  const [queue, timeline] = await Promise.all([getSupervisorQueue(now), getDayTimeline(day)]);
+  const isToday = helsinkiDateInput(day) === helsinkiDateInput(now);
+  const dashboard = await getDashboard(now, day);
+  const linkClass =
+    'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 hover:bg-slate-100';
 
-  const linkClass = 'font-medium text-sky-800 underline';
   return (
     <>
-      <AppHeader title="Työvuorosuunnittelija" userLabel={user.email} wide />
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10">
+      <h1 className="text-2xl font-semibold">Jono</h1>
+      {palautettu === '1' && <Banner tone="success">Demodata palautettu.</Banner>}
+      {virhe === 'palautus' && <Banner tone="error">Demodatan palautus epäonnistui.</Banner>}
+      <SummaryCards summary={dashboard.summary} />
+      <section aria-labelledby="queue-heading" className="flex flex-col gap-3">
+        <h2 id="queue-heading" className="text-lg font-semibold">
+          Avoimet muutospyynnöt
+        </h2>
+        <QueueTable rows={dashboard.rows} now={now} />
+      </section>
+      <section
+        id="paivan-vuorot"
+        aria-labelledby="today-heading"
+        className="flex scroll-mt-4 flex-col gap-3"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold">Työvuorosuunnittelija</h1>
-          <ResetDemoButton />
-        </div>
-        {palautettu === '1' && <Banner tone="success">Demodata palautettu.</Banner>}
-        {virhe === 'palautus' && <Banner tone="error">Demodatan palautus epäonnistui.</Banner>}
-
-        <section aria-labelledby="queue-heading" className="flex flex-col gap-3">
-          <h2 id="queue-heading" className="text-lg font-semibold">
-            Avoimet muutospyynnöt
+          <h2 id="today-heading" className="text-lg font-semibold">
+            {isToday ? 'Tänään' : 'Vuorot'}, {formatHelsinkiDate(day)}
           </h2>
-          <RequestQueue items={queue} now={now} />
-        </section>
-
-        <section id="aikajana" aria-labelledby="timeline-heading" className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="timeline-heading" className="text-lg font-semibold">
-              Päivän vuorot: {dayLabel(day)}
-            </h2>
-            <nav aria-label="Päivän valinta" className="flex gap-4 text-sm">
-              <Link href={dayHref(addHelsinkiDays(day, -1))} className={linkClass}>
-                Edellinen päivä
-              </Link>
-              <Link href={dayHref(now)} className={linkClass}>
-                Tänään
-              </Link>
-              <Link href={dayHref(addHelsinkiDays(day, 1))} className={linkClass}>
-                Seuraava päivä
-              </Link>
-            </nav>
-          </div>
-          <DayTimeline day={day} rows={timeline} />
-        </section>
-      </main>
+          <nav aria-label="Päivän valinta" className="flex gap-2">
+            <Link href={dayHref(addHelsinkiDays(day, -1))} className={linkClass}>
+              ‹ Edellinen päivä
+            </Link>
+            <Link
+              href={dayHref(now)}
+              aria-current={isToday ? 'date' : undefined}
+              className={isToday ? `${linkClass} border-sky-700 font-semibold` : linkClass}
+            >
+              Tänään
+            </Link>
+            <Link href={dayHref(addHelsinkiDays(day, 1))} className={linkClass}>
+              Seuraava päivä ›
+            </Link>
+          </nav>
+        </div>
+        <TodayTable shifts={dashboard.dayShifts} isToday={isToday} />
+      </section>
     </>
   );
 }

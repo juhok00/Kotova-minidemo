@@ -26,7 +26,7 @@ export type WorkerRow = {
     booking_id: string;
     during: unknown;
     status: string;
-    booking: { site_id: string; site: { area: string } | null } | null;
+    booking: { site_id: string; site: { area: string; name?: string } | null } | null;
   }[];
 };
 
@@ -69,6 +69,7 @@ export function toWorkerData(row: WorkerRow): WorkerData {
         bookingId: shift.booking_id,
         siteId: shift.booking?.site_id ?? '',
         area: shift.booking?.site?.area ?? '',
+        ...(shift.booking?.site?.name ? { siteName: shift.booking.site.name } : {}),
         range: range(shift.during),
       })),
   };
