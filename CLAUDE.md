@@ -37,7 +37,7 @@ docs in `node_modules/next/dist/docs/` before writing Next.js code (see `AGENTS.
 ### Layout (by business domain)
 
 - `src/app/`: thin routes only, Finnish URLs (`/kirjaudu`, `/asiakas`, `/tyonjohto`, `/tyonjohto/pyynnot/[id]`).
-- `src/features/<domain>/`: `auth`, `access` (demo access code gate), `bookings`, `change-requests`, `matching`, `assignment`, `demo`.
+- `src/features/<domain>/`: `auth`, `access` (demo access code gate), `bookings`, `change-requests`, `matching`, `assignment`, `demo`, `supervisor` (dashboard shell and front page), `cleaners` (cleaners overview).
   Each holds its own components, actions, queries, zod schemas and domain constants.
 - `src/shared/`: `supabase/` clients, `time/` Helsinki helpers, `ui/` generic components.
 - `supabase/`: `config.jsonc`, migrations, `seed.sql`, pgTAP tests. No manual changes in the Supabase dashboard.
@@ -71,8 +71,9 @@ docs in `node_modules/next/dist/docs/` before writing Next.js code (see `AGENTS.
 
 ## Writing style
 
-- **No emojis and no em or en dashes** anywhere: code, comments, UI text, docs, commit messages.
-  Use a comma, colon, parentheses or "to" (for ranges) instead.
+- **No emojis** anywhere: code, comments, UI text, docs, commit messages.
+- Time ranges in the UI use a plain hyphen with spaces, for example "8.00 - 10.30" (decided
+  2026-12-02; the earlier no-dash rule was dropped).
 - Keep it simple and readable over clever. Every decision must be explainable in an interview.
 
 ---

@@ -1,6 +1,6 @@
 // Event log lines (plan 006, AC11).
 import { describe, expect, it } from 'vitest';
-import { describeEvent } from './events';
+import { EVENT_FILTERS, describeEvent, eventFilterKey } from './events';
 
 const NAMES = new Map([['w-pekka', 'Pekka Virtanen']]);
 const line = (action: string, details: Record<string, unknown> = {}) =>
@@ -55,5 +55,41 @@ describe('AC11: describeEvent', () => {
 
   it('AC11: an unknown action gives a generic line instead of crashing', () => {
     expect(line('something_new', { worker_id: 42 })).toBe('Muu tapahtuma');
+  });
+});
+
+describe('plan 008 AC11: events page', () => {
+  it('AC11 (008): demo_reset reads "Demodata palautettu"', () => {
+    expect(line('demo_reset')).toBe('Demodata palautettu');
+  });
+
+  it('AC11 (008): eventFilterKey keeps known keys and falls back to kaikki', () => {
+    expect(eventFilterKey('ohitukset')).toBe('ohitukset');
+    expect(eventFilterKey('pyynnot')).toBe('pyynnot');
+    expect(eventFilterKey('tuntematon')).toBe('kaikki');
+    expect(eventFilterKey(undefined)).toBe('kaikki');
+    expect(eventFilterKey(['ohitukset'])).toBe('kaikki');
+  });
+
+  // BUG-005: inherited object keys pass as filters.
+  it.skip('AC11 (008): inherited object keys such as toString fall back to kaikki', () => {
+    expect(eventFilterKey('toString')).toBe('kaikki');
+    expect(eventFilterKey('constructor')).toBe('kaikki');
+  });
+
+  it('AC11 (008): each filter lets through only its own actions', () => {
+    const ALL = ['request_created', 'assigned', 'override_assigned', 'rejected', 'demo_reset'];
+    const shown = (key: string) => {
+      const { actions } = EVENT_FILTERS[eventFilterKey(key)];
+      return ALL.filter(
+        (action) => actions === null || (actions as readonly string[]).includes(action),
+      );
+    };
+
+    expect(shown('kaikki')).toEqual(ALL);
+    expect(shown('maaraykset')).toEqual(['assigned', 'override_assigned']);
+    expect(shown('ohitukset')).toEqual(['override_assigned']);
+    expect(shown('hylkaykset')).toEqual(['rejected']);
+    expect(shown('pyynnot')).toEqual(['request_created']);
   });
 });

@@ -2,13 +2,24 @@
 export { BookingList, type BookingListItem } from './components/BookingList';
 export { DayTimeline } from './components/DayTimeline';
 export { SiteList } from './components/SiteList';
-export { formatBookingTime, formatDuration, formatTasks } from './format';
+export { BookingDetails } from './components/BookingDetails';
+export {
+  formatBookingTime,
+  formatDuration,
+  formatDurationLong,
+  formatHelsinkiDate,
+  formatTasks,
+  formatTimeRange,
+} from './format';
 export {
   getCustomerBooking,
   getCustomerBookings,
   getCustomerName,
   getCustomerSites,
+  getBookingDetail,
   getDayTimeline,
+  type BookingDetail,
+  type BookingRequestSummary,
 } from './queries';
 export {
   TIMELINE_END,

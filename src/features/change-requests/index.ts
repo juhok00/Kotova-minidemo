@@ -4,8 +4,12 @@ export { ChangeRequestForm, type ChangeRequestFormDefaults } from './components/
 export { ChangeRequestList } from './components/ChangeRequestList';
 export { RequestDetails } from './components/RequestDetails';
 export { RequestQueue } from './components/RequestQueue';
+export { StatusBadge } from './components/StatusBadge';
+export { UrgencyBadge } from './components/UrgencyBadge';
 export {
+  countOpenRequests,
   getCustomerRequests,
+  getOpenRequestDetails,
   getRequestDetail,
   getSupervisorQueue,
   hasOpenRequest,

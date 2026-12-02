@@ -45,7 +45,14 @@ export type WeeklyAvailability = {
   endLocal: string;
 };
 
-export type WorkerShift = { bookingId: string; siteId: string; area: string; range: TimeRange };
+export type WorkerShift = {
+  bookingId: string;
+  siteId: string;
+  area: string;
+  range: TimeRange;
+  /** For display only (dashboard, cleaners page); matching never reads it. */
+  siteName?: string;
+};
 
 export type WorkerData = {
   id: string;

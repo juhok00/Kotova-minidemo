@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>Työvuorosuunnittelija: asetteluvaihtoehdot (mockup)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f1f5f9;color:#0f172a;font-size:14px}
+.bar{position:sticky;top:0;z-index:5;background:#0f172a;color:#fff;padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar span{font-size:12px;opacity:.7;margin-right:8px}
+.bar button{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:13px}
+.bar button.on{background:#0369a1;border-color:#0ea5e9}
+.view{display:none}.view.on{display:block}
+header.app{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px 24px;display:flex;justify-content:space-between;align-items:center}
+header.app b{font-size:15px}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 24px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px}
+.mu{color:#64748b;font-size:12px}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;font-weight:500}
+.sn{background:#ffedd5;color:#9a3412;border:1px solid #fb923c}.adv{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}
+.st{background:#fef3c7;color:#92400e}
+.btn{background:#0369a1;color:#fff;border:0;border-radius:6px;padding:6px 12px;font-size:13px;cursor:pointer}
+.btn2{background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;padding:6px 12px;font-size:13px}
+h2{font-size:16px;margin:0 0 10px}
+.grid{display:grid;gap:10px}
+.sel{outline:2px solid #0ea5e9}
+.cal{display:grid;grid-template-columns:60px repeat(7,minmax(0,1fr));border:1px solid #e2e8f0;background:#fff;border-radius:8px;overflow:hidden}
+.cal .h{background:#f8fafc;border-bottom:1px solid #e2e8f0;padding:6px;font-size:12px;font-weight:600;text-align:center}
+.cal .col{position:relative;border-left:1px solid #f1f5f9;height:560px}
+.cal .hrs{position:relative;height:560px}
+.cal .hrs div{position:absolute;right:6px;font-size:11px;color:#94a3b8}
+.ev{position:absolute;left:3px;right:3px;border-radius:4px;padding:2px 4px;font-size:11px;line-height:1.25;overflow:hidden}
+.e1{background:#e0f2fe;border:1px solid #38bdf8;color:#075985}
+.e2{background:#fff7ed;border:2px solid #f97316;color:#9a3412;font-weight:600}
+.e3{background:#f0fdf4;border:1px dashed #16a34a;color:#166534}
+.e4{background:#fef2f2;border:2px solid #ef4444;color:#991b1b;font-weight:600}
+.gl{position:absolute;left:0;right:0;border-top:1px solid #f1f5f9}
+.legend{display:flex;gap:14px;font-size:12px;margin-top:8px;flex-wrap:wrap}.legend i{display:inline-block;width:14px;height:10px;margin-right:4px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="bar"><span>MOCKUP, ei toimintoja:</span>
+<button data-v="a" class="on">A: Nykyinen pino</button>
+<button data-v="b">B: Lista + tiedot</button>
+<button data-v="c">C: Kiireellisyyssarakkeet</button>
+<button data-v="d">D: Kojelauta + taulukko</button>
+<button data-v="e">E: Viikkokalenteri</button>
+<button data-v="f">F: Kalenteri + pyyntöpaneeli</button>
+</div>
+
+<!-- A -->
+<section class="view on" id="a">
+<header class="app"><b>Työvuorosuunnittelija</b><span class="mu">tyonjohtaja@siivousdemo.test · Kirjaudu ulos</span></header>
+<div class="wrap grid">
+<div style="display:flex;justify-content:space-between"><h1 style="margin:0;font-size:22px">Työvuorosuunnittelija</h1><button class="btn2">Palauta demodata</button></div>
+<h2>Avoimet muutospyynnöt</h2>
+<div class="card"><span class="pill sn">Lyhyt varoitusaika, alkaa 16 h 21 min kuluttua</span> <span class="pill st">Käsittelyssä</span><div style="margin-top:6px"><b>Esimerkki Oy:n toimisto</b>, Ravintolaketju Esimerkki Oy</div><div class="mu">Nyt: to 3.12. klo 8.00, kesto 2 h · Uusi kesto: 3 h</div></div>
+<div class="card"><span class="pill sn">Lyhyt varoitusaika, alkaa 16 h 21 min kuluttua</span> <span class="pill st">Käsittelyssä</span><div style="margin-top:6px"><b>Toimitalo Länsi</b>, Kiinteistöpalvelu Esimerkki Oy</div><div class="mu">Nyt: to 3.12. klo 8.00, kesto 2 h · Uusi kesto: 3 h</div></div>
+<div class="card"><span class="pill adv">Ennakkoon, alkaa 1 vrk 18 h kuluttua</span><div style="margin-top:6px"><b>Palvelutalo Esimerkki</b></div><div class="mu">Uudet tehtävät: Perussiivous, Tehodesinfiointi</div></div>
+<h2 style="margin-top:10px">Päivän vuorot</h2>
+<div class="card mu" style="height:220px;display:flex;align-items:center;justify-content:center">Aikajana: rivi per siivooja (kuten nyt)</div>
+</div>
+</section>
+
+<!-- B -->
+<section class="view" id="b">
+<header class="app"><b>Työvuorosuunnittelija</b><span class="mu">Palauta demodata · Kirjaudu ulos</span></header>
+<div class="wrap" style="display:grid;grid-template-columns:340px 1fr;gap:16px">
+<div class="grid" style="align-content:start">
+<h2>Jono (4)</h2>
+<div class="card sel"><span class="pill sn">alkaa 16 h</span><div style="margin-top:4px"><b>Toimitalo Länsi</b></div><div class="mu">Kesto 2 h → 3 h</div></div>
+<div class="card"><span class="pill sn">alkaa 16 h</span><div style="margin-top:4px"><b>Esimerkki Oy:n toimisto</b></div><div class="mu">Kesto 2 h → 3 h</div></div>
+<div class="card"><span class="pill adv">1 vrk 18 h</span><div style="margin-top:4px"><b>Palvelutalo Esimerkki</b></div><div class="mu">Uudet tehtävät · ei sopivaa</div></div>
+<div class="card"><span class="pill adv">2 vrk 17 h</span><div style="margin-top:4px"><b>Ravintola Esimerkki</b></div><div class="mu">Uusi aika su 13.00</div></div>
+</div>
+<div class="grid" style="align-content:start">
+<div class="card"><h2 style="margin:0">Toimitalo Länsi: to 3.12. klo 8.00, 2 h → 3 h</h2><div class="mu">Kiinteistöpalvelu Esimerkki Oy · Nykyinen siivooja Timo Niemi · Lisätieto: Aulan lasiseinät...</div></div>
+<div class="card" style="height:120px;display:flex;align-items:center;justify-content:center" ><span class="mu">Pyydetyn päivän aikajana, pyydetty aika korostettuna</span></div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>1. Laura Salo</b> <span class="mu">50/100 (i) · reservissä, kohde tuttu</span></div><button class="btn">Valitse</button></div></div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>2. Elina Harju</b> <span class="mu">9/100 (i) · 7/37,5 h</span></div><button class="btn">Valitse</button></div></div>
+<div class="card mu">▸ Lähes sopivat (7) · ▸ Hylkää pyyntö · ▸ Tapahtumat</div>
+</div>
+</div>
+</section>
+
+<!-- C -->
+<section class="view" id="c">
+<header class="app"><b>Työvuorosuunnittelija</b><span class="mu">Palauta demodata · Kirjaudu ulos</span></header>
+<div class="wrap" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
+<div><h2>Käynnissä <span class="mu">0</span></h2><div class="card mu">Ei pyyntöjä</div></div>
+<div class="grid" style="align-content:start"><h2>Lyhyt varoitusaika <span class="mu">2</span></h2>
+<div class="card" style="border-left:4px solid #f97316"><b>Esimerkki Oy:n toimisto</b><div class="mu">alkaa 16 h · kesto 3 h · 1 sopiva</div></div>
+<div class="card" style="border-left:4px solid #f97316"><b>Toimitalo Länsi</b><div class="mu">alkaa 16 h · kesto 3 h · 2 sopivaa</div></div></div>
+<div class="grid" style="align-content:start"><h2>Ennakkoon <span class="mu">2</span></h2>
+<div class="card" style="border-left:4px solid #ef4444"><b>Palvelutalo Esimerkki</b><div class="mu">1 vrk 18 h · ei sopivaa</div></div>
+<div class="card"><b>Ravintola Esimerkki</b><div class="mu">2 vrk 17 h · uusi aika · 2 sopivaa</div></div></div>
+</div>
+</section>
+
+<!-- D -->
+<section class="view" id="d">
+<style>
+#d .nav{background:#0f172a;color:#cbd5e1;padding:18px 12px;display:grid;gap:4px;align-content:start;font-size:13px;min-height:100vh}
+#d .nav a{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:6px;color:#cbd5e1;text-decoration:none;cursor:pointer}
+#d .nav a:hover{background:#1e293b}#d .nav a.on{background:#0369a1;color:#fff}
+#d .nav .cnt{margin-left:auto;background:#f97316;color:#fff;border-radius:999px;padding:0 7px;font-size:11px}
+#d .pane{display:none}#d .pane.on{display:block}
+#d table{width:100%;border-collapse:collapse;font-size:13px}#d th{text-align:left;color:#64748b;font-weight:500;padding:8px 12px;font-size:12px}
+#d td{padding:9px 12px;border-top:1px solid #e2e8f0}#d tr.rowlink:hover td{background:#f8fafc;cursor:pointer}
+#d .metric{font-size:26px;font-weight:600}
+#d .bar2{height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden}#d .bar2 i{display:block;height:100%;background:#0ea5e9}
+#d .tag{display:inline-block;font-size:11px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:4px;padding:0 6px;margin:1px}
+#d .q{background:#ecfeff;border-color:#67e8f9;color:#155e75}
+#d .crumb{font-size:13px;color:#0369a1;cursor:pointer;margin-bottom:10px;display:inline-block}
+#d .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#d .info{display:inline-flex;width:18px;height:18px;border-radius:50%;border:1px solid #0369a1;color:#0369a1;font-size:11px;align-items:center;justify-content:center;margin-left:4px;cursor:pointer}
+</style>
+<div style="display:grid;grid-template-columns:220px 1fr">
+<nav class="nav">
+<b style="color:#fff;margin:0 0 14px 10px;font-size:15px">Työvuorosuunnittelija</b>
+<a data-p="jono" class="on">Jono <span class="cnt">4</span></a>
+<a data-p="kalenteri">Kalenteri</a>
+<a data-p="testikalenteri">Testikalenteri <span class="cnt" style="background:#7c3aed">uusi</span></a>
+<a data-p="siivoojat">Siivoojat</a>
+<a data-p="tapahtumat">Tapahtumat</a>
+<div style="border-top:1px solid #1e293b;margin:16px 0 8px"></div>
+<a>Palauta demodata</a>
+<a style="opacity:.6">Kirjaudu ulos</a>
+</nav>
+<div class="wrap" style="width:100%;max-width:1150px">
+
+<div class="pane on" id="p-jono">
+<h1 style="font-size:22px;margin:0 0 14px">Jono</h1>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
+<div class="card"><div class="mu">Avoimet pyynnöt</div><div class="metric">4</div></div>
+<div class="card"><div class="mu">Lyhyt varoitusaika</div><div class="metric" style="color:#c2410c">2</div></div>
+<div class="card"><div class="mu">Ei sopivaa siivoojaa</div><div class="metric" style="color:#b91c1c">1</div></div>
+<div class="card"><div class="mu">Vuoroja tänään</div><div class="metric">2</div></div>
+</div>
+<div class="card" style="padding:0">
+<table>
+<tr><th>Kiireellisyys</th><th>Kohde</th><th>Asiakas</th><th>Muutos</th><th>Sopivia</th><th></th></tr>
+<tr class="rowlink" data-open="1"><td><span class="pill sn">alkaa 16 h 21 min</span></td><td><b>Toimitalo Länsi</b></td><td>Kiinteistöpalvelu Esimerkki</td><td>kesto 2 h → 3 h</td><td>2</td><td><a style="color:#0369a1">Avaa</a></td></tr>
+<tr class="rowlink" data-open="1"><td><span class="pill sn">alkaa 16 h 21 min</span></td><td><b>Esimerkki Oy:n toimisto</b></td><td>Ravintolaketju Esimerkki</td><td>kesto 2 h → 3 h</td><td>1</td><td><a style="color:#0369a1">Avaa</a></td></tr>
+<tr class="rowlink" data-open="1"><td><span class="pill adv">1 vrk 18 h</span></td><td><b>Palvelutalo Esimerkki</b></td><td>Kiinteistöpalvelu Esimerkki</td><td>uudet tehtävät</td><td style="color:#b91c1c;font-weight:600">0</td><td><a style="color:#0369a1">Avaa</a></td></tr>
+<tr class="rowlink" data-open="1"><td><span class="pill adv">2 vrk 17 h</span></td><td><b>Ravintola Esimerkki, keittiö</b></td><td>Ravintolaketju Esimerkki</td><td>la 9.00 → su 13.00</td><td>2</td><td><a style="color:#0369a1">Avaa</a></td></tr>
+</table></div>
+<h2 style="margin-top:18px">Tänään</h2>
+<div class="card" style="padding:0"><table>
+<tr><th>Aika</th><th>Siivooja</th><th>Kohde</th><th>Alue</th></tr>
+<tr><td>8.00, 5,5 h</td><td>Laura Salo</td><td>Toimitalo Länsi</td><td>Espoo</td></tr>
+<tr><td>8.00, 6,3 h</td><td>Pekka Mäki</td><td>Ravintola Esimerkki Itä</td><td>Itäkeskus</td></tr>
+</table></div>
+</div>
+
+<div class="pane" id="p-pyynto">
+<span class="crumb" data-back="jono">‹ Takaisin jonoon</span>
+<div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px">
+<div><h1 style="font-size:22px;margin:0">Toimitalo Länsi</h1><div class="mu">Kiinteistöpalvelu Esimerkki Oy · Testitie 10, Espoo</div></div>
+<div><span class="pill sn">Lyhyt varoitusaika, alkaa 16 h 21 min</span> <span class="pill st">Käsittelyssä</span></div></div>
+<div class="two" style="margin-bottom:14px">
+<div class="card"><div class="mu">Nyt</div><b>to 3.12. klo 8.00, kesto 2 h</b><div class="mu">Perussiivous, Ikkunanpesu · Timo Niemi</div></div>
+<div class="card" style="border-color:#f97316"><div class="mu">Pyydetty</div><b>to 3.12. klo 8.00, kesto 3 h</b><div class="mu">"Aulan lasiseinät on saatava pestyä ennen huomista tilaisuutta."</div></div>
+</div>
+<div class="card" style="margin-bottom:14px;height:90px;display:flex;align-items:center;justify-content:center"><span class="mu">Torstain aikajana: pyydetty aika korostettuna, Timon seuraava vuoro klo 11.15 näkyvissä</span></div>
+<h2>Sopivat siivoojat</h2>
+<div class="grid" style="margin-bottom:14px">
+<div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><b>1. Laura Salo</b> <span class="mu">50/100</span><span class="info">i</span><div class="mu">Kohde tuttu (3 käyntiä) · Lisätyö, ilmoittautunut reserviin, 25/20 h</div></div><button class="btn">Valitse</button></div>
+<div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><b>2. Elina Harju</b> <span class="mu">9/100</span><span class="info">i</span><div class="mu">Tunteja tällä viikolla 7/37,5 h</div></div><button class="btn">Valitse</button></div>
+</div>
+<div class="two">
+<details class="card"><summary><b>Lähes sopivat (7)</b></summary><div class="mu" style="margin-top:8px">Timo Niemi: siirtymäaika liian lyhyt (15 min, vaaditaan 30)<br>Sanna Koski: päällekkäinen vuoro, puuttuu taito ikkunat<br>...</div></details>
+<details class="card"><summary><b>Hylkää pyyntö</b></summary><textarea style="width:100%;margin-top:8px" rows="2" placeholder="Perustelu (näkyy asiakkaalle)"></textarea><button class="btn2">Hylkää pyyntö</button></details>
+</div>
+<h2 style="margin-top:14px">Tapahtumat</h2>
+<div class="card mu">ke 2.12. klo 15.02 Asiakas lähetti pyynnön</div>
+</div>
+
+<div class="pane" id="p-kalenteri">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+<h1 style="font-size:22px;margin:0">Kalenteri: viikko 49</h1>
+<div style="display:flex;gap:6px"><button class="btn2">Päivä</button><button class="btn" >Viikko</button><button class="btn2">‹</button><button class="btn2">Tämä viikko</button><button class="btn2">›</button>
+<select class="btn2"><option>Kaikki siivoojat</option><option>Laura Salo</option><option>Timo Niemi</option></select></div></div>
+<div class="cal" id="cal3"></div>
+<div class="legend"><span><i style="background:#e0f2fe;border:1px solid #38bdf8"></i>Vuoro</span><span><i style="background:#fff7ed;border:2px solid #f97316"></i>Muutospyyntö</span><span><i style="background:#fef2f2;border:2px solid #ef4444"></i>Ei sopivaa siivoojaa</span><span><i style="background:#f0fdf4;border:1px dashed #16a34a"></i>Reservissä</span></div>
+</div>
+
+
+<div class="pane" id="p-testikalenteri">
+<style>
+#mcal .wk{border:1px solid #e2e8f0;background:#fff;border-radius:8px;margin-bottom:6px;overflow:hidden}
+#mcal .row{display:grid;grid-template-columns:60px repeat(7,minmax(0,1fr))}
+#mcal .wn{font-size:12px;color:#64748b;padding:8px;display:flex;align-items:center}
+#mcal .day{padding:6px 8px;min-height:64px;border-left:1px solid #f1f5f9;cursor:pointer}
+#mcal .day:hover{background:#f8fafc}
+#mcal .day .n{font-size:13px;font-weight:600}
+#mcal .day.out .n{color:#cbd5e1}
+#mcal .day.today .n{background:#0369a1;color:#fff;border-radius:999px;padding:0 7px}
+#mcal .day.pick{background:#eff6ff}
+#mcal .chip{display:block;font-size:11px;margin-top:3px;border-radius:4px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mcal .c1{background:#e0f2fe;color:#075985}#mcal .c2{background:#ffedd5;color:#9a3412}#mcal .c4{background:#fee2e2;color:#991b1b}
+#mcal .open{border-color:#0ea5e9}
+#mcal .exp{border-top:1px solid #e2e8f0;padding:8px}
+</style>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+<h1 style="font-size:22px;margin:0">Testikalenteri: joulukuu 2026</h1>
+<div style="display:flex;gap:6px"><button class="btn2">‹ Marraskuu</button><button class="btn2">Tämä kuu</button><button class="btn2">Tammikuu ›</button></div></div>
+<p class="mu" style="margin:0 0 8px">Klikkaa päivää: sen viikko aukeaa tunneittaiseksi näkymäksi, muut viikot pysyvät tiiviinä. Klikkaa avattua viikkoa uudelleen sulkeaksesi.</p>
+<div class="row mu" style="display:grid;grid-template-columns:60px repeat(7,minmax(0,1fr));font-size:12px;padding:0 0 4px"><span>Vko</span><span>ma</span><span>ti</span><span>ke</span><span>to</span><span>pe</span><span>la</span><span>su</span></div>
+<div id="mcal"></div>
+<div class="legend"><span><i style="background:#e0f2fe"></i>Vuoroja</span><span><i style="background:#ffedd5"></i>Muutospyyntö</span><span><i style="background:#fee2e2"></i>Ei sopivaa siivoojaa</span></div>
+</div>
+
+<div class="pane" id="p-siivoojat">
+<h1 style="font-size:22px;margin:0 0 14px">Siivoojat</h1>
+<div class="card" style="padding:0"><table id="cleaners">
+<tr><th>Nimi</th><th>Taidot</th><th>Pätevyydet</th><th style="width:180px">Tunnit tällä viikolla</th><th>Tänään</th></tr>
+</table></div>
+<p class="mu">Klikkaus siivoojaan avaisi hänen viikkonsa, saatavuuden, reservit ja poissaolot.</p>
+</div>
+
+<div class="pane" id="p-tapahtumat">
+<h1 style="font-size:22px;margin:0 0 14px">Tapahtumat</h1>
+<div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn">Kaikki</button><button class="btn2">Määräykset</button><button class="btn2">Ohitukset</button><button class="btn2">Hylkäykset</button><button class="btn2">Pyynnöt</button></div>
+<div class="card" style="padding:0"><table>
+<tr><th>Aika</th><th>Tapahtuma</th><th>Pyyntö</th></tr>
+<tr><td>ke 2.12. klo 16.05</td><td>Hylätty. Perustelu asiakkaalle: Keittiön huoltotyöt siirtyivät, alkuperäinen aika käy.</td><td>Ravintola Esimerkki</td></tr>
+<tr><td>ke 2.12. klo 16.03</td><td>Määrätty ohituksella: Pekka Mäki. Perustelu: Pekka suostui puhelimessa lisätunteihin.</td><td>Palvelutalo Esimerkki</td></tr>
+<tr><td>ke 2.12. klo 15.40</td><td>Määrätty: Laura Salo</td><td>Toimitalo Länsi</td></tr>
+<tr><td>ke 2.12. klo 15.21</td><td>Asiakas lähetti pyynnön</td><td>Toimitalo Länsi</td></tr>
+<tr><td>ke 2.12. klo 15.00</td><td>Demodata palautettu</td><td></td></tr>
+</table></div>
+</div>
+
+</div></div>
+<script>
+(function(){
+ const d=document.getElementById('d');
+ function go(p){d.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));
+  d.querySelectorAll('.nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(p==='pyynto'&&a.dataset.p==='jono')));}
+ d.querySelectorAll('.nav a[data-p]').forEach(a=>a.onclick=()=>go(a.dataset.p));
+ d.querySelectorAll('[data-open]').forEach(r=>r.onclick=()=>go('pyynto'));
+ d.querySelectorAll('[data-back]').forEach(r=>r.onclick=()=>go(r.dataset.back));
+ const cl=[['Aino Laine','perus, keittiö','hygieniapassi',3,30,'Vapaa'],['Elina Harju','perus, ikkunat, desinfiointi','rokotussuoja',7,37.5,'Vapaa'],['Hanna Lehto','perus, lattiat','rokotussuoja',6,30,'Vapaa'],['Jussi Aalto','perus, keittiö','hygieniapassi, turvallisuusselvitys',15,30,'Vapaa'],['Laura Salo','perus, ikkunat, lattiat','',22,20,'Toimitalo Länsi 8.00'],['Mikko Virta','perus, keittiö','hygieniapassi',8,37.5,'Vapaa'],['Pekka Mäki','perus, keittiö, desinfiointi','hygieniapassi, rokotussuoja',19,20,'Ravintola Itä 8.00'],['Sanna Koski','perus, keittiö','',5,37.5,'Vapaa'],['Timo Niemi','perus, ikkunat','työturvallisuuskortti',5,37.5,'Vapaa']];
+ const t=document.getElementById('cleaners');
+ cl.forEach(c=>{const pct=Math.min(100,Math.round(c[3]/c[4]*100));const over=c[3]>c[4];
+  t.insertAdjacentHTML('beforeend','<tr class="rowlink"><td><b>'+c[0]+'</b></td><td>'+c[1].split(', ').map(x=>'<span class="tag">'+x+'</span>').join('')+'</td><td>'+(c[2]?c[2].split(', ').map(x=>'<span class="tag q">'+x+'</span>').join(''):'<span class="mu">ei</span>')+'</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar2" style="flex:1"><i style="width:'+pct+'%;'+(over?'background:#f97316':'')+'"></i></div><span class="mu">'+c[3]+'/'+c[4]+' h</span></div></td><td class="mu">'+c[5]+'</td></tr>');});
+ if(typeof build==='function'){build('cal3')}else{window.addEventListener('load',()=>build('cal3'))}
+})();
+</script>
+
+<script>
+(function(){
+ const S=7,E=21,H=420/(E-S);
+ const start=new Date(2026,10,30); const today=new Date(2026,11,2);
+ const wd=['ma','ti','ke','to','pe','la','su'];
+ const w49=[[0,8,13.5,'e1','Laura Salo, Toimitalo Länsi'],[1,8,13.5,'e1','Laura Salo, Toimitalo Länsi'],[2,8,13.5,'e1','Laura Salo, Toimitalo Länsi'],[0,8,14,'e1','Jussi Aalto, Esimerkkivirasto'],[1,8,14.3,'e1','Pekka Mäki, Ravintola Itä'],[3,7,13,'e3','Laura: reservissä'],[3,8,10,'e2','PYYNTÖ: Toimitalo Länsi 2 h → 3 h'],[3,11.25,13.25,'e1','Timo Niemi, Logistiikkavarasto'],[4,10,13,'e4','PYYNTÖ: Palvelutalo, ei sopivaa'],[4,11,15,'e1','Elina Harju, Esimerkki Oy'],[5,9,12,'e2','PYYNTÖ: Ravintola, siirto'],[5,12,14,'e1','Mikko Virta, Ravintola Itä'],[6,13,16,'e2','Pyydetty uusi aika, Ravintola']];
+ function weekEvents(w){ if(w===0) return w49; const out=[]; for(let d=0;d<5;d++){ if((d+w)%2===0) out.push([d,8+((d+w)%3),11+((d+w)%3),'e1','Sanna Koski, Esimerkki Oy:n toimisto']); if((d*w)%3===1) out.push([d,13,16,'e1','Aino Laine, Ravintola Esimerkki']); } if(w===1) out.push([0,14,17,'e1','Aino Laine, Ravintola Esimerkki']); return out; }
+ let openWeek=0, pick=2;
+ const root=document.getElementById('mcal');
+ function hourly(w,labels){
+  const evs=weekEvents(w);
+  let h='<div class="cal" style="border:0"><div class="h"></div>'+labels.map(l=>'<div class="h">'+l+'</div>').join('');
+  h+='<div class="hrs" style="height:420px">'+Array.from({length:E-S},(_,i)=>'<div style="top:'+(i*H-6)+'px">'+(S+i)+'</div>').join('')+'</div>';
+  for(let d=0;d<7;d++){
+   const lines=Array.from({length:E-S},(_,i)=>'<div class="gl" style="top:'+(i*H)+'px"></div>').join('');
+   const same=evs.filter(e=>e[0]===d);
+   const items=same.map((e,i)=>{const ov=same.filter(o=>o!==e&&o[1]<e[2]&&e[1]<o[2]).length;const w2=ov?'width:calc(50% - 4px);'+(i%2?'left:50%;':''):'';
+    return '<div class="ev '+e[3]+'" title="'+e[4]+'" style="top:'+((e[1]-S)*H)+'px;height:'+((e[2]-e[1])*H-2)+'px;'+w2+'">'+e[4]+'</div>'}).join('');
+   h+='<div class="col" style="height:420px'+(d===pick?';background:#f8fbff':'')+'">'+lines+items+'</div>';
+  }
+  return h+'</div>';
+ }
+ function render(){
+  let html='';
+  for(let w=0;w<5;w++){
+   const days=Array.from({length:7},(_,d)=>{const x=new Date(start);x.setDate(start.getDate()+w*7+d);return x});
+   const evs=weekEvents(w);
+   const cells=days.map((x,d)=>{const de=evs.filter(e=>e[0]===d);const shifts=de.filter(e=>e[3]==='e1').length;const req=de.filter(e=>e[3]==='e2').length;const bad=de.filter(e=>e[3]==='e4').length;
+    const cls='day'+(x.getMonth()!==11?' out':'')+(x.getTime()===today.getTime()?' today':'')+(w===openWeek&&d===pick?' pick':'');
+    return '<div class="'+cls+'" data-w="'+w+'" data-d="'+d+'"><span class="n">'+x.getDate()+'</span>'+(shifts?'<span class="chip c1">'+shifts+' vuoroa</span>':'')+(req?'<span class="chip c2">'+req+' pyyntö</span>':'')+(bad?'<span class="chip c4">ei sopivaa</span>':'')+'</div>'}).join('');
+   const labels=days.map((x,d)=>wd[d]+' '+x.getDate()+'.'+(x.getMonth()+1)+'.');
+   html+='<div class="wk'+(w===openWeek?' open':'')+'"><div class="row"><div class="wn">'+(49+w)+'</div>'+cells+'</div>'+(w===openWeek?'<div class="exp">'+hourly(w,labels)+'</div>':'')+'</div>';
+  }
+  root.innerHTML=html;
+  root.querySelectorAll('.day').forEach(c=>c.onclick=()=>{const w=+c.dataset.w,d=+c.dataset.d; if(w===openWeek&&d===pick){openWeek=-1}else{openWeek=w;pick=d} render();});
+ }
+ render();
+})();
+</script>
+</section>
+
+<!-- E -->
+<section class="view" id="e">
+<header class="app"><b>Työvuorosuunnittelija</b><span class="mu">Palauta demodata · Kirjaudu ulos</span></header>
+<div class="wrap">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+<h2 style="margin:0">Viikko 49: ma 30.11. to su 6.12.2026</h2>
+<div style="display:flex;gap:6px"><button class="btn2">‹ Edellinen</button><button class="btn2">Tämä viikko</button><button class="btn2">Seuraava ›</button>
+<select class="btn2"><option>Kaikki siivoojat</option><option>Laura Salo</option><option>Timo Niemi</option></select></div></div>
+<div class="cal" id="cal"></div>
+<div class="legend"><span><i class="e1" style="border:1px solid #38bdf8;background:#e0f2fe"></i>Vuoro</span><span><i style="background:#fff7ed;border:2px solid #f97316"></i>Muutospyyntö (kiireellinen)</span><span><i style="background:#fef2f2;border:2px solid #ef4444"></i>Ei sopivaa siivoojaa</span><span><i style="background:#f0fdf4;border:1px dashed #16a34a"></i>Reservissä</span></div>
+<p class="mu">Klikkaus pyyntöön avaisi sen tiedot ja ehdokkaat. Klikkaus vuoroon näyttäisi tarkat tiedot (backlog).</p>
+</div>
+</section>
+
+<!-- F -->
+<section class="view" id="f">
+<header class="app"><b>Työvuorosuunnittelija</b><span class="mu">Palauta demodata · Kirjaudu ulos</span></header>
+<div class="wrap" style="display:grid;grid-template-columns:1fr 340px;gap:16px;max-width:1400px">
+<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">Viikko 49</h2><div style="display:flex;gap:6px"><button class="btn2">‹</button><button class="btn2">Tämä viikko</button><button class="btn2">›</button></div></div>
+<div class="cal" id="cal2"></div></div>
+<div class="grid" style="align-content:start">
+<h2>Avoimet pyynnöt (4)</h2>
+<div class="card sel"><span class="pill sn">alkaa 16 h</span><div><b>Toimitalo Länsi</b></div><div class="mu">to 8.00, 2 h → 3 h</div>
+<div style="margin-top:8px;border-top:1px solid #e2e8f0;padding-top:8px"><div style="display:flex;justify-content:space-between;align-items:center"><span>1. Laura Salo <span class="mu">50 p</span></span><button class="btn">Valitse</button></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span>2. Elina Harju <span class="mu">9 p</span></span><button class="btn">Valitse</button></div></div></div>
+<div class="card"><span class="pill sn">alkaa 16 h</span><div><b>Esimerkki Oy:n toimisto</b></div><div class="mu">to 8.00, 2 h → 3 h</div></div>
+<div class="card" style="border-color:#ef4444"><span class="pill adv">1 vrk 18 h</span><div><b>Palvelutalo Esimerkki</b></div><div class="mu" style="color:#b91c1c">Ei sopivaa siivoojaa</div></div>
+<div class="card"><span class="pill adv">2 vrk 17 h</span><div><b>Ravintola Esimerkki</b></div><div class="mu">la 9.00 → su 13.00</div></div>
+</div></div>
+</section>
+
+<script>
+document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.bar button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
+});
+const days=['ma 30.11.','ti 1.12.','ke 2.12.','to 3.12.','pe 4.12.','la 5.12.','su 6.12.'];
+const S=7,E=21,H=560/(E-S);
+const evs=[
+[0,8,13.5,'e1','Laura Salo<br>Toimitalo Länsi'],[1,8,13.5,'e1','Laura Salo<br>Toimitalo Länsi'],[2,8,13.5,'e1','Laura Salo<br>Toimitalo Länsi'],
+[0,8,14,'e1','Jussi Aalto<br>Esimerkkivirasto'],[1,8,14.3,'e1','Pekka Mäki<br>Ravintola Itä'],
+[3,7,13,'e3','Laura: reservissä'],[3,8,10,'e2','PYYNTÖ: Toimitalo Länsi<br>2 h → 3 h (Timo)'],[3,8,10,'e2','PYYNTÖ: Esimerkki Oy<br>2 h → 3 h (Sanna)'],[3,11.25,13.25,'e1','Timo Niemi<br>Logistiikkavarasto'],
+[4,10,13,'e4','PYYNTÖ: Palvelutalo<br>ei sopivaa siivoojaa'],[4,11,15,'e1','Elina Harju<br>Esimerkki Oy'],
+[5,9,12,'e2','PYYNTÖ: Ravintola<br>siirto su 13.00'],[5,12,14,'e1','Mikko Virta<br>Ravintola Itä'],
+[6,13,16,'e2','Pyydetty uusi aika<br>Ravintola Esimerkki']
+];
+function build(id){
+ const c=document.getElementById(id);let html='<div class="h"></div>'+days.map(d=>'<div class="h">'+d+'</div>').join('');
+ html+='<div class="hrs">'+Array.from({length:E-S},(_,i)=>'<div style="top:'+(i*H-6)+'px">'+(S+i)+'</div>').join('')+'</div>';
+ for(let d=0;d<7;d++){
+  const lines=Array.from({length:E-S},(_,i)=>'<div class="gl" style="top:'+(i*H)+'px"></div>').join('');
+  const same=evs.filter(e=>e[0]===d);
+  const items=same.map((e,i)=>{const overlap=same.filter(o=>o!==e&&o[1]<e[2]&&e[1]<o[2]).length;const w=overlap?'width:calc(50% - 4px);'+(same.indexOf(e)%2?'left:50%;':''):'';
+   return '<div class="ev '+e[3]+'" style="top:'+((e[1]-S)*H)+'px;height:'+((e[2]-e[1])*H-2)+'px;'+w+'">'+e[4]+'</div>'}).join('');
+  html+='<div class="col">'+lines+items+'</div>';
+ }
+ c.innerHTML=html;
+}
+build('cal');build('cal2');build('cal3');
+</script>
+</body>
+</html>

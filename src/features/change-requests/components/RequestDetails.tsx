@@ -1,11 +1,9 @@
 import { formatBookingTime, formatTasks } from '@/features/bookings';
-import { QUALIFICATION_LABELS, type UrgencyTier } from '@/features/matching';
+import { QUALIFICATION_HINTS, QUALIFICATION_SHORT_LABELS } from '@/features/matching';
+import { HintTag } from '@/shared/ui';
 import { formatHelsinkiDateTime } from '@/shared/time';
-import { affectedStartOf } from '../queue';
 import { describeRequest } from '../rules';
 import type { RequestDetail } from '../types';
-import { StatusBadge } from './StatusBadge';
-import { UrgencyBadge } from './UrgencyBadge';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -16,27 +14,14 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-/** What the customer asked and the booking it is about, as the supervisor sees it. */
-export function RequestDetails({
-  detail,
-  urgency,
-  now,
-}: {
-  detail: RequestDetail;
-  urgency: UrgencyTier;
-  now: Date;
-}) {
+/**
+ * What the customer asked and the booking it is about, as the supervisor sees it. The urgency
+ * and status badges are shown by the page header.
+ */
+export function RequestDetails({ detail }: { detail: RequestDetail }) {
   const qualifications = detail.site.requiredQualifications;
   return (
     <div className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <UrgencyBadge
-          urgency={urgency}
-          affectedStart={affectedStartOf(detail.booking.range.start, detail.requestedStart)}
-          now={now}
-        />
-        <StatusBadge status={detail.status} />
-      </div>
       <dl className="flex flex-col gap-2">
         <Row label="Asiakas">{detail.customerName}</Row>
         <Row label="Kohde">
@@ -44,7 +29,11 @@ export function RequestDetails({
         </Row>
         <Row label="Vaaditut pätevyydet">
           {qualifications.length > 0
-            ? qualifications.map((qualification) => QUALIFICATION_LABELS[qualification]).join(', ')
+            ? qualifications.map((qualification) => (
+                <HintTag key={qualification} tone="info" hint={QUALIFICATION_HINTS[qualification]}>
+                  {QUALIFICATION_SHORT_LABELS[qualification]}
+                </HintTag>
+              ))
             : 'Ei erityisvaatimuksia'}
         </Row>
         <Row label="Nykyinen aika">{formatBookingTime(detail.booking.range)}</Row>

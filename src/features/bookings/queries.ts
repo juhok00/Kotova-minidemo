@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { TASKS, type Task, type TimeRange } from '@/features/matching';
 import { createSupabaseServerClient } from '@/shared/supabase/server';
 import { parseTstzRange } from '@/shared/supabase/ranges';
@@ -128,4 +129,88 @@ export async function getDayTimeline(day: Date): Promise<TimelineRow[]> {
       })),
     ].sort((a, b) => a.range.start.getTime() - b.range.start.getTime()),
   }));
+}
+
+export type BookingRequestSummary = {
+  id: string;
+  status: string;
+  kind: string;
+  createdAt: Date;
+};
+
+export type BookingDetail = {
+  id: string;
+  range: TimeRange;
+  tasks: Task[];
+  status: BookingStatus;
+  site: {
+    id: string;
+    name: string;
+    address: string;
+    area: string;
+    requiredQualifications: string[];
+  };
+  customerName: string;
+  currentWorker: { id: string; name: string } | null;
+  requests: BookingRequestSummary[];
+};
+
+type BookingDetailRow = {
+  id: string;
+  during: unknown;
+  tasks: string[];
+  status: string;
+  site: {
+    id: string;
+    name: string;
+    address: string;
+    area: string;
+    required_qualifications: string[];
+    customer: { name: string } | null;
+  } | null;
+  shifts: { status: string; worker: { id: string; name: string } | null }[];
+  change_requests: { id: string; status: string; kind: string; created_at: string }[];
+};
+
+/** One booking for the supervisor (cleaner and requests included), or null when not found. */
+export async function getBookingDetail(id: string): Promise<BookingDetail | null> {
+  if (!z.uuid().safeParse(id).success) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('bookings')
+    .select(
+      'id, during, tasks, status, ' +
+        'site:sites(id, name, address, area, required_qualifications, customer:customers(name)), ' +
+        'shifts(status, worker:workers(id, name)), ' +
+        'change_requests(id, status, kind, created_at)',
+    )
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw failed('booking', error.message);
+  const row = data as unknown as BookingDetailRow | null;
+  if (!row?.site) return null;
+  const site = row.site;
+  return {
+    id: row.id,
+    range: parseTstzRange(String(row.during)),
+    tasks: row.tasks.filter(isTask),
+    status: row.status as BookingStatus,
+    site: {
+      id: site.id,
+      name: site.name,
+      address: site.address,
+      area: site.area,
+      requiredQualifications: site.required_qualifications,
+    },
+    customerName: site.customer?.name ?? '',
+    currentWorker: row.shifts.find((shift) => shift.status === 'active')?.worker ?? null,
+    requests: row.change_requests
+      .map((request) => ({
+        id: request.id,
+        status: request.status,
+        kind: request.kind,
+        createdAt: new Date(request.created_at),
+      }))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+  };
 }
