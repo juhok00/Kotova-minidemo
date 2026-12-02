@@ -11,10 +11,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 - Matching logic for change requests: live urgency (advance, short notice, in progress) and queue order, hard constraints (availability or reserve, absences, overlapping shifts, 30 min travel buffer between areas, skills, site qualifications, contract hours and the 48 h weekly cap), urgency-dependent scoring, Finnish explanations for every cleaner, near-matches with whether a supervisor may override them, and the 3 nearest alternative slots when nobody fits; Helsinki time helpers (#003).
 - Login page with one-click demo accounts, role-based routing (customers to `/asiakas`, the supervisor to `/tyonjohto`) and logout; the customer view with sites, upcoming cleanings, change requests and their status; a form to request moving a cleaning or changing its length or tasks, with Finnish validation messages; a placeholder supervisor page (#004).
 - Supervisor view: open change requests in urgency order with a live countdown to the start, a day timeline per cleaner (shifts, reserve slots, absences) with day navigation, a request detail page with ranked cleaners and Finnish explanations plus read-only near-matches, one-click assignment with a confirmation view and friendly messages when the cleaner was taken or no longer fits, and a "Palauta demodata" button that restores the demo data after confirmation (#005).
+- Exception handling for the supervisor: an "i" button next to each cleaner's points shows how they were given and the weights for the request's urgency; a near-match whose problems may be overridden can be assigned with a reason (recorded in the event log only); any open request can be rejected with a reason the customer sees; the request page lists its events ("Tapahtumat") (#006).
 
 ### Changed
+- The supervisor role is shown as "Työvuorosuunnittelija" in the UI (#006).
 
 ### Fixed
+- A move request whose requested time has already passed can no longer be assigned, on the page or in the database (#006, BUG-002).
 - The change request form no longer turns a booking whose length is off the half-hour grid (for example 6 h 20 min) into a 30 min request; the current length is offered and kept. The default start time is now the nearest half hour to the booking's start (#004).
 - A customer can no longer request moving a booking to a time in the past, and a change on a cancelled or already started booking can no longer be assigned (#002).
 

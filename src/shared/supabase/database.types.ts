@@ -401,6 +401,7 @@ export type Database = {
       is_bounded_range: { Args: { r: unknown }; Returns: boolean };
       is_supervisor: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_customer_id: { Args: Record<PropertyKey, never>; Returns: string };
+      reject_request: { Args: { p_reason: string; p_request_id: string }; Returns: Json };
       reset_demo: { Args: Record<PropertyKey, never>; Returns: undefined };
       seed_demo: { Args: { p_now: string }; Returns: undefined };
     };

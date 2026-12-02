@@ -1,20 +1,26 @@
 import Link from 'next/link';
 import { formatBookingTime, formatTasks } from '@/features/bookings';
 import type { RequestDetail } from '@/features/change-requests';
+import { isSameWorker } from '../rules';
 
 type AssignmentConfirmationProps = {
   detail: RequestDetail;
+  previousWorkerId: string | null;
   /** Who had the booking before, when known. */
   previousWorkerName: string | null;
+  /** Assigned with a supervisor override. */
+  override: boolean;
 };
 
-/** What the assignment just changed, shown right after "Valitse". */
+/** What the assignment just changed, shown right after "Valitse" or an override. */
 export function AssignmentConfirmation({
   detail,
+  previousWorkerId,
   previousWorkerName,
+  override,
 }: AssignmentConfirmationProps) {
   const assigned = detail.currentWorker?.name ?? '';
-  const sameWorker = previousWorkerName !== null && previousWorkerName === assigned;
+  const sameWorker = isSameWorker(previousWorkerId, detail.currentWorker?.id ?? null);
   return (
     <section
       role="status"
@@ -37,6 +43,7 @@ export function AssignmentConfirmation({
         <dd>{formatTasks(detail.booking.tasks)}</dd>
       </dl>
       <ul className="list-disc pl-5 text-sm">
+        {override && <li>Määrätty ohituksella. Perustelu kirjattiin tapahtumalokiin.</li>}
         {sameWorker && <li>Sama siivooja jatkaa, vuoro päivitettiin uuteen aikaan.</li>}
         {!sameWorker && previousWorkerName && (
           <li>Aiemman siivoojan ({previousWorkerName}) vuoro peruttiin.</li>

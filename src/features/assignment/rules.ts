@@ -10,9 +10,19 @@ export function requestDetailPath(requestId: string): string {
  * Where a successful assignment lands: the request's own page with a confirmation. The previous
  * cleaner's id travels along, because after the RPC the booking no longer says who it was.
  */
-export function assignedPath(requestId: string, previousWorkerId: string | null): string {
+export function assignedPath(
+  requestId: string,
+  previousWorkerId: string | null,
+  options: { override?: boolean } = {},
+): string {
   const previous = previousWorkerId ? `&aiempi=${encodeURIComponent(previousWorkerId)}` : '';
-  return `${requestDetailPath(requestId)}?maaratty=1${previous}`;
+  const override = options.override ? '&ohitus=1' : '';
+  return `${requestDetailPath(requestId)}?maaratty=1${previous}${override}`;
+}
+
+/** Where a successful rejection lands: the request's own page with a confirmation. */
+export function rejectedPath(requestId: string): string {
+  return `${requestDetailPath(requestId)}?hylatty=1`;
 }
 
 /** Outcomes the assign action can report back to the detail page (`?virhe=<code>`). */
@@ -22,6 +32,9 @@ export const ASSIGN_MESSAGES = {
   request_not_open: 'Pyyntö on jo käsitelty.',
   booking_not_open: 'Siivous on jo alkanut tai varaus on peruttu.',
   not_found: 'Pyyntöä tai siivoojaa ei löytynyt.',
+  reason_required: 'Kirjoita perustelu.',
+  not_overridable: 'Siivoojaa ei voi enää määrätä ohituksella. Ehdokkaat on päivitetty.',
+  requested_time_passed: 'Pyydetty aika on jo mennyt.',
   unknown: 'Määräys epäonnistui. Yritä uudelleen.',
 } as const;
 
@@ -32,6 +45,9 @@ export function assignErrorMessage(code: string | null | undefined): string {
     case 'not_eligible':
     case 'request_not_open':
     case 'booking_not_open':
+    case 'reason_required':
+    case 'not_overridable':
+    case 'requested_time_passed':
       return ASSIGN_MESSAGES[code];
     case 'request_not_found':
     case 'worker_not_found':
@@ -47,6 +63,7 @@ export const ASSIGN_BLOCK_REASONS = {
   awaitingCustomer: 'Odottaa asiakkaan valintaa',
   started: 'Siivous on jo alkanut',
   cancelled: 'Varaus on peruttu',
+  requestedTimePassed: 'Pyydetty aika on jo mennyt',
 } as const;
 
 /**
@@ -54,13 +71,16 @@ export const ASSIGN_BLOCK_REASONS = {
  * Mirrors the checks in assign_shift; started bookings are a stretch goal, never assignable here.
  */
 export function assignBlockReason(
-  detail: Pick<RequestDetail, 'status' | 'booking'>,
+  detail: Pick<RequestDetail, 'status' | 'booking'> & { requestedStart?: Date | null },
   now: Date,
 ): string | null {
   if (detail.status === 'awaiting_customer') return ASSIGN_BLOCK_REASONS.awaitingCustomer;
   if (detail.status !== 'new') return ASSIGN_BLOCK_REASONS.handled;
   if (detail.booking.status === 'cancelled') return ASSIGN_BLOCK_REASONS.cancelled;
   if (detail.booking.range.start.getTime() <= now.getTime()) return ASSIGN_BLOCK_REASONS.started;
+  if (detail.requestedStart && detail.requestedStart.getTime() <= now.getTime()) {
+    return ASSIGN_BLOCK_REASONS.requestedTimePassed;
+  }
   return null;
 }
 
@@ -73,6 +93,32 @@ export function parseAssignInput(
 ): { requestId: string; workerId: string } | null {
   const parsed = assignInputSchema.safeParse({ requestId, workerId });
   return parsed.success ? parsed.data : null;
+}
+
+export const REASON_MAX_LENGTH = 1000;
+
+const reasonSchema = z.string().trim().min(1).max(REASON_MAX_LENGTH);
+
+/** The trimmed reason, or null when it is missing, blank or too long (same rule as the RPC). */
+export function parseReason(value: unknown): string | null {
+  const parsed = reasonSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * The override gate: the cleaner fits outright, or every one of their violations is one a
+ * supervisor may override (extra hours, travel gap, outside usual hours).
+ */
+export function isOverridableWorker(ranking: RankingResult, workerId: string): boolean {
+  return (
+    isEligibleWorker(ranking, workerId) ||
+    ranking.nearMatches.some((match) => match.workerId === workerId && match.canOverride)
+  );
+}
+
+/** True when the booking stays with the same cleaner (compared by id, not name). */
+export function isSameWorker(previousWorkerId: string | null, currentWorkerId: string | null) {
+  return previousWorkerId !== null && previousWorkerId === currentWorkerId;
 }
 
 /** The server-side gate: only a cleaner who passes every hard constraint right now. */

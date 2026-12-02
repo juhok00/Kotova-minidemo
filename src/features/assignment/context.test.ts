@@ -111,6 +111,7 @@ function requestDetail(overrides: Partial<RequestDetail> = {}): RequestDetail {
     requestedDurationMinutes: null,
     requestedTasks: null,
     customerNote: '',
+    decisionReason: null,
     createdAt: at('2026-11-20T08:00:00+02:00'),
     customerName: 'Asiakas Oy',
     booking: {

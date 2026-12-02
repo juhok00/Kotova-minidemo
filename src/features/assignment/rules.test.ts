@@ -101,6 +101,7 @@ describe('isEligibleWorker', () => {
     workerId,
     name: workerId,
     score: 1,
+    scoreParts: [],
     explanation: [],
     weekMinutes: 0,
     inReserve: false,

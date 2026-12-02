@@ -136,6 +136,7 @@ export async function getSupervisorQueue(now: Date): Promise<SupervisorQueueItem
 
 type DetailRow = RequestFieldsRow & {
   customer_note: string;
+  decision_reason: string | null;
   booking: {
     id: string;
     during: unknown;
@@ -160,7 +161,7 @@ export async function getRequestDetail(id: string): Promise<RequestDetail | null
   const { data, error } = await supabase
     .from('change_requests')
     .select(
-      `${REQUEST_FIELDS}, customer_note, ` +
+      `${REQUEST_FIELDS}, customer_note, decision_reason, ` +
         'booking:bookings(id, during, tasks, status, ' +
         'site:sites(id, name, address, area, required_qualifications, customer:customers(name)), ' +
         'shifts(status, worker:workers(id, name)))',
@@ -177,6 +178,7 @@ export async function getRequestDetail(id: string): Promise<RequestDetail | null
   return {
     ...requestFields(row),
     customerNote: row.customer_note,
+    decisionReason: row.decision_reason,
     customerName: site.customer?.name ?? '',
     booking: {
       id: booking.id,

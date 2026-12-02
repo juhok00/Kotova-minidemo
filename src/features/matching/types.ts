@@ -72,10 +72,17 @@ export type ViolationCode =
 
 export type Violation = { code: ViolationCode; overridable: boolean; text: string };
 
+export type ScorePartKey = 'fairness' | 'familiarity' | 'continuity' | 'reserve';
+
+/** One part of a candidate's score, with a Finnish explanation of why it got those points. */
+export type ScorePart = { key: ScorePartKey; points: number; max: number; text: string };
+
 export type RankedCandidate = {
   workerId: string;
   name: string;
   score: number;
+  /** The score's parts; their points add up to `score`. */
+  scoreParts: ScorePart[];
   /** Finnish explanation lines for the supervisor. */
   explanation: string[];
   /** Minutes in the ISO week of the new start, including the new range. */

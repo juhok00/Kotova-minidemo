@@ -11,7 +11,13 @@ export {
   type BookingForRequest,
   type ChangeRequestFields,
 } from './request';
-export { SCORE_WEIGHTS, type ScoreWeights } from './scoring';
+export {
+  SCORE_PART_LABELS,
+  SCORE_WEIGHTS,
+  scoreEvaluation,
+  scoreParts,
+  type ScoreWeights,
+} from './scoring';
 export { SKILL_LABELS, TASK_LABELS, TASK_SKILLS, requiredSkillsForTasks } from './tasks';
 export { QUALIFICATIONS, SKILLS, TASKS } from './types';
 export type {
@@ -21,6 +27,8 @@ export type {
   Qualification,
   RankedCandidate,
   RankingResult,
+  ScorePart,
+  ScorePartKey,
   Skill,
   Task,
   TimeRange,

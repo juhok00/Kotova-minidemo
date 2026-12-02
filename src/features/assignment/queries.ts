@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { WorkerData } from '@/features/matching';
 import { createSupabaseServerClient } from '@/shared/supabase/server';
 import { toWorkerData, type WorkerRow } from './context';
+import type { AuditEvent } from './events';
 
 // Runs as the logged-in supervisor: RLS returns cleaner data to supervisors only.
 
@@ -31,4 +32,36 @@ export async function getWorkerName(id: string): Promise<string | null> {
   const { data, error } = await supabase.from('workers').select('name').eq('id', id).maybeSingle();
   if (error) throw new Error(`Could not load the cleaner: ${error.message}`);
   return data?.name ?? null;
+}
+
+type AuditRow = { id: number; created_at: string; action: string; details: unknown };
+
+/** The request's audit log, oldest first. Supervisor only (RLS). */
+export async function getRequestEvents(requestId: string): Promise<AuditEvent[]> {
+  if (!z.uuid().safeParse(requestId).success) return [];
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('audit_log')
+    .select('id, created_at, action, details')
+    .eq('request_id', requestId)
+    .order('created_at')
+    .order('id');
+  if (error) throw new Error(`Could not load events: ${error.message}`);
+  return (data as AuditRow[]).map((row) => ({
+    id: row.id,
+    createdAt: new Date(row.created_at),
+    action: row.action,
+    details:
+      typeof row.details === 'object' && row.details !== null
+        ? (row.details as Record<string, unknown>)
+        : {},
+  }));
+}
+
+/** Names of all cleaners by id, for the event log. */
+export async function getWorkerNames(): Promise<Map<string, string>> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from('workers').select('id, name');
+  if (error) throw new Error(`Could not load cleaners: ${error.message}`);
+  return new Map(data.map((row) => [row.id, row.name]));
 }
