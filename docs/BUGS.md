@@ -9,6 +9,7 @@ When a bug is fixed, set its status to `Fixed (#NNN)` and keep the entry.
 - **Symptom:** scenarios 2 and 3 start a few hours after the last reset. If the hosted DB was reset long before evaluators log in, those bookings have started: the queue shows "Käynnissä" and the detail page has no "Valitse" buttons.
 - **Steps to reproduce:** 1. `npm run db:reset`. 2. Wait until the scenario 2 booking start has passed (or move the clock). 3. Open `/tyonjohto`.
 - **Expected:** evaluators see the four scenarios as designed: reset right before the evaluation and tell evaluators to press "Palauta demodata" first (plan 007 README/KUVAUS), or reseed on deploy.
+- **Mitigation (#007):** the README tells evaluators to press "Palauta demodata" first, and the deploy ends with a reset. Still open as a known limitation.
 - **Severity:** medium
 - **Status:** Open
 

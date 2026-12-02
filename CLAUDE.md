@@ -27,6 +27,7 @@ Supabase CLI is an npm dev dependency: always run it as `npx supabase ...` (no g
 | Tests      | `npm test` |
 | DB types   | `npm run db:types` (regenerates `src/shared/supabase/database.types.ts` from the local DB) |
 | DB tests   | `npm run db:test` (pgTAP, from plan 002; needs the local DB running, not run by the hook) |
+| E2E smoke  | `npm run test:e2e` (Playwright, from plan 007; needs the app running, `E2E_BASE_URL` and `E2E_ACCESS_CODE` for the deployed site) |
 | Format     | `npm run format` |
 | Build      | `npm run build` |
 
@@ -36,7 +37,7 @@ docs in `node_modules/next/dist/docs/` before writing Next.js code (see `AGENTS.
 ### Layout (by business domain)
 
 - `src/app/`: thin routes only, Finnish URLs (`/kirjaudu`, `/asiakas`, `/tyonjohto`, `/tyonjohto/pyynnot/[id]`).
-- `src/features/<domain>/`: `auth`, `bookings`, `change-requests`, `matching`, `assignment`, `demo`.
+- `src/features/<domain>/`: `auth`, `access` (demo access code gate), `bookings`, `change-requests`, `matching`, `assignment`, `demo`.
   Each holds its own components, actions, queries, zod schemas and domain constants.
 - `src/shared/`: `supabase/` clients, `time/` Helsinki helpers, `ui/` generic components.
 - `supabase/`: `config.jsonc`, migrations, `seed.sql`, pgTAP tests. No manual changes in the Supabase dashboard.
