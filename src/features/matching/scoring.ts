@@ -1,5 +1,5 @@
 import type { WorkerEvaluation } from './constraints';
-import type { UrgencyTier } from './types';
+import type { ScorePart, ScorePartKey, UrgencyTier } from './types';
 
 export type ScoreWeights = {
   fairness: number;
@@ -29,13 +29,63 @@ function fairnessShare(evaluation: WorkerEvaluation): number {
   return Math.max(0, 1 - evaluation.weekMinutesBefore / contract);
 }
 
-/** A 0 to 100 integer score. */
-export function scoreEvaluation(evaluation: WorkerEvaluation, urgency: UrgencyTier): number {
+/** Short Finnish names of the parts, for the weights line ("tasapuolisuus 40, ..."). */
+export const SCORE_PART_LABELS: Readonly<Record<ScorePartKey, string>> = {
+  fairness: 'tasapuolisuus',
+  familiarity: 'kohde tuttu',
+  continuity: 'nykyinen siivooja',
+  reserve: 'reservi',
+};
+
+function fairnessText(evaluation: WorkerEvaluation): string {
+  if (evaluation.inReserve) return 'Tasapuolisuus: ei lasketa reserviläisille';
+  const percent = Math.round(fairnessShare(evaluation) * 100);
+  return `Tasapuolisuus: sopimustunneista vapaana ${percent} % tällä viikolla`;
+}
+
+function familiarityText(pastVisits: number): string {
+  if (pastVisits === 0) return 'Kohde ei tuttu';
+  return pastVisits === 1
+    ? 'Kohde tuttu (1 aiempi käynti)'
+    : `Kohde tuttu (${pastVisits} aiempaa käyntiä)`;
+}
+
+/**
+ * How the score is made up, always in the order fairness, familiarity, continuity, reserve.
+ * Points are integers; only fairness can be a fraction before rounding, so the sum of the parts
+ * equals rounding the unrounded total.
+ */
+export function scoreParts(evaluation: WorkerEvaluation, urgency: UrgencyTier): ScorePart[] {
   const weights = SCORE_WEIGHTS[urgency];
-  const score =
-    weights.fairness * fairnessShare(evaluation) +
-    (evaluation.pastVisits > 0 ? weights.familiarity : 0) +
-    (evaluation.isCurrent ? weights.continuity : 0) +
-    (evaluation.inReserve ? weights.reserve : 0);
-  return Math.round(score);
+  return [
+    {
+      key: 'fairness',
+      points: Math.round(weights.fairness * fairnessShare(evaluation)),
+      max: weights.fairness,
+      text: fairnessText(evaluation),
+    },
+    {
+      key: 'familiarity',
+      points: evaluation.pastVisits > 0 ? weights.familiarity : 0,
+      max: weights.familiarity,
+      text: familiarityText(evaluation.pastVisits),
+    },
+    {
+      key: 'continuity',
+      points: evaluation.isCurrent ? weights.continuity : 0,
+      max: weights.continuity,
+      text: evaluation.isCurrent ? 'Nykyinen siivooja' : 'Ei nykyinen siivooja',
+    },
+    {
+      key: 'reserve',
+      points: evaluation.inReserve ? weights.reserve : 0,
+      max: weights.reserve,
+      text: evaluation.inReserve ? 'Reservissä tähän aikaan' : 'Ei reservissä',
+    },
+  ];
+}
+
+/** A 0 to 100 integer score: the sum of the parts. */
+export function scoreEvaluation(evaluation: WorkerEvaluation, urgency: UrgencyTier): number {
+  return scoreParts(evaluation, urgency).reduce((sum, part) => sum + part.points, 0);
 }

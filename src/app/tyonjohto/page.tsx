@@ -30,10 +30,10 @@ export default async function SupervisorPage({ searchParams }: PageProps<'/tyonj
   const linkClass = 'font-medium text-sky-800 underline';
   return (
     <>
-      <AppHeader title="Työnjohto" userLabel={user.email} wide />
+      <AppHeader title="Työvuorosuunnittelija" userLabel={user.email} wide />
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold">Työnjohto</h1>
+          <h1 className="text-2xl font-semibold">Työvuorosuunnittelija</h1>
           <ResetDemoButton />
         </div>
         {palautettu === '1' && <Banner tone="success">Demodata palautettu.</Banner>}

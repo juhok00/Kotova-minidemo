@@ -1,6 +1,6 @@
 import { OVERRIDABLE_CODES, evaluateWorker } from './constraints';
 import { candidateLines, violationText } from './explain';
-import { scoreEvaluation } from './scoring';
+import { scoreParts } from './scoring';
 import type {
   MatchRequest,
   NearMatch,
@@ -37,10 +37,12 @@ export function rankCandidates(
 
   for (const worker of workers) {
     const evaluation = evaluateWorker(request, worker);
+    const parts = scoreParts(evaluation, request.urgency);
     const candidate: RankedCandidate = {
       workerId: worker.id,
       name: worker.name,
-      score: scoreEvaluation(evaluation, request.urgency),
+      score: parts.reduce((sum, part) => sum + part.points, 0),
+      scoreParts: parts,
       explanation: candidateLines(evaluation),
       weekMinutes: evaluation.weekMinutesTotal,
       inReserve: evaluation.inReserve,

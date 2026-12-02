@@ -58,6 +58,9 @@ export function RequestDetails({
           </ul>
         </Row>
         {detail.customerNote && <Row label="Asiakkaan lisätieto">{detail.customerNote}</Row>}
+        {detail.status === 'rejected' && detail.decisionReason && (
+          <Row label="Hylkäyksen perustelu">{detail.decisionReason}</Row>
+        )}
         <Row label="Lähetetty">{formatHelsinkiDateTime(detail.createdAt)}</Row>
       </dl>
     </div>

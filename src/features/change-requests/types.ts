@@ -62,6 +62,8 @@ export type RequestDetail = {
   requestedDurationMinutes: number | null;
   requestedTasks: Task[] | null;
   customerNote: string;
+  /** The supervisor's reason for a rejection; the customer sees it. */
+  decisionReason: string | null;
   createdAt: Date;
   customerName: string;
   booking: { id: string; range: TimeRange; tasks: Task[]; status: 'scheduled' | 'cancelled' };

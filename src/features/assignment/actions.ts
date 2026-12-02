@@ -8,15 +8,30 @@ import { createSupabaseServerClient } from '@/shared/supabase/server';
 import { buildMatchRequest } from './context';
 import { getMatchingWorkers } from './queries';
 import {
+  assignedPath,
+  assignErrorMessage,
   isEligibleWorker,
+  isOverridableWorker,
   parseAssignInput,
   parseAssignResult,
-  assignedPath,
+  parseReason,
+  rejectedPath,
   requestDetailPath,
 } from './rules';
 
 function failurePath(requestId: string, code: string): string {
   return `${requestDetailPath(requestId)}?virhe=${encodeURIComponent(code)}`;
+}
+
+/** Calls assign_shift and maps the outcome to `{ ok }` or an error code. */
+async function callAssignShift(requestId: string, workerId: string, overrideReason?: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('assign_shift', {
+    p_request_id: requestId,
+    p_worker_id: workerId,
+    ...(overrideReason ? { p_override_reason: overrideReason } : {}),
+  });
+  return error ? { ok: false as const, error: 'unknown' } : parseAssignResult(data);
 }
 
 /**
@@ -39,13 +54,63 @@ export async function assignWorker(requestId: string, formData: FormData): Promi
     redirect(failurePath(input.requestId, 'not_eligible'));
   }
 
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc('assign_shift', {
-    p_request_id: input.requestId,
-    p_worker_id: input.workerId,
-  });
-  const result = error ? { ok: false as const, error: 'unknown' } : parseAssignResult(data);
+  const result = await callAssignShift(input.requestId, input.workerId);
   if (!result.ok) redirect(failurePath(input.requestId, result.error));
 
   redirect(assignedPath(input.requestId, detail.currentWorker?.id ?? null));
+}
+
+export type ReasonFormState = { error: string | null };
+
+/**
+ * Assigns a near-match whose violations may all be overridden, with the supervisor's reason.
+ * The reason goes only to the audit log (assign_shift), never to the customer.
+ */
+export async function overrideAssign(
+  requestId: string,
+  _previous: ReasonFormState,
+  formData: FormData,
+): Promise<ReasonFormState> {
+  await requireRole('supervisor');
+
+  const input = parseAssignInput(requestId, formData.get('workerId'));
+  if (!input) return { error: assignErrorMessage('invalid') };
+  const reason = parseReason(formData.get('reason'));
+  if (!reason) return { error: assignErrorMessage('reason_required') };
+
+  const detail = await getRequestDetail(input.requestId);
+  if (!detail) return { error: assignErrorMessage('request_not_found') };
+
+  const workers = await getMatchingWorkers();
+  const ranking = rankCandidates(buildMatchRequest(detail, new Date()), workers);
+  if (!isOverridableWorker(ranking, input.workerId)) {
+    return { error: assignErrorMessage('not_overridable') };
+  }
+
+  const result = await callAssignShift(input.requestId, input.workerId, reason);
+  if (!result.ok) return { error: assignErrorMessage(result.error) };
+
+  redirect(assignedPath(input.requestId, detail.currentWorker?.id ?? null, { override: true }));
+}
+
+/** Rejects an open request with a reason the customer sees (reject_request RPC). */
+export async function rejectRequest(
+  requestId: string,
+  _previous: ReasonFormState,
+  formData: FormData,
+): Promise<ReasonFormState> {
+  await requireRole('supervisor');
+
+  const reason = parseReason(formData.get('reason'));
+  if (!reason) return { error: assignErrorMessage('reason_required') };
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('reject_request', {
+    p_request_id: requestId,
+    p_reason: reason,
+  });
+  const result = error ? { ok: false as const, error: 'unknown' } : parseAssignResult(data);
+  if (!result.ok) return { error: assignErrorMessage(result.error) };
+
+  redirect(rejectedPath(requestId));
 }

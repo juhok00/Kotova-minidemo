@@ -19,7 +19,7 @@ When a bug is fixed, set its status to `Fixed (#NNN)` and keep the entry.
 - **Steps to reproduce:** 1. As a customer, request moving a cleaning to a time a few minutes ahead (earlier than the booking). 2. Wait until that time passes. 3. As the supervisor, open the request and click "Valitse".
 - **Expected:** the request is blocked ("Pyydetty aika on jo mennyt") in the page and in the RPC.
 - **Severity:** low (not reachable with the seeded scenarios)
-- **Status:** Open
+- **Status:** Fixed (#006)
 
 ## BUG-001: `npm run format` rewrites files outside the current change
 - **Found:** 2026-12-02, during #003 (implement)
