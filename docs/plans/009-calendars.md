@@ -1,6 +1,6 @@
 # 009: Calendars (week and month) and new wording for overrides
 
-**Status:** Approved <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
+**Status:** Done <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/009-calendars
 
 ## Goal
@@ -226,6 +226,23 @@ Lighter process agreed with the user (deadline): unit tests for the pure functio
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
+Lighter process (deadline): blockers, real bugs and should-fix items; nits kept to a minimum.
+
+Checked: full diff `7627cb9..a53b495`; lint, typecheck, `npm test` (29 files, 339 tests) and
+`npm run build` all pass. Re-ran the mutation "flush on `start > clusterEnd`" in `layoutDay`:
+the "touching the end of an overlap" test failed as recorded; restored, `git diff --exit-code`
+clean. `grep -rniE "ohitu|ohitet|reservi" src` outside test files finds nothing, and the new
+`supervisor/wording.test.ts` guards it. Both pages call `requireRole('supervisor')`, queries run
+as the logged-in user (RLS), `?siivooja` is validated as a uuid, invalid `?viikko`, `?kuukausi`
+and `?paiva` fall back as planned, and only `status = 'active'` shifts are loaded. Deviations
+(reserve as a background band, `poikkeus=1`, "varalla" wording, BUG-005 fix, 008 nits) are
+justified and recorded; the changelog entries match. Not checked by me: the browser pages and the
+E2E smoke test (needs the running app); the implementer checked the pages by hand.
+
+- [nit] src/features/calendar/components/CalendarBlock.tsx:38: hover card lines use the text as the React `key`, so two identical lines (for example the same task text from `describeRequest`) give a duplicate-key warning → use `key={index}` or `${index}-${line}`.
+- [nit] src/features/calendar/components/WeekGrid.tsx:71: a column that is both today and the selected day gets two conflicting background classes (`bg-sky-50/60` and `bg-sky-50/40`) → pick one with a ternary like the header row does.
+
+**Verdict: Approved**
 
 ## Fix log
 <!-- /fix: each finding and how it was resolved. -->
