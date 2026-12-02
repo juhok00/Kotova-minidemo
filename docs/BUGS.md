@@ -3,6 +3,15 @@
 Bugs noticed but not fixed in the current change. Add new entries at the top.
 When a bug is fixed, set its status to `Fixed (#NNN)` and keep the entry.
 
+## BUG-004: after the right access code the address bar stays at `/`
+- **Found:** 2026-12-02, during #007 (tests)
+- **Where:** `src/features/access/actions.ts` (`submitAccessCode` redirects to `/`), `src/proxy.ts`
+- **Symptom:** the login page is shown, but the browser URL is `http://.../` instead of `/kirjaudu`. The server action's redirect to `/` is followed by the proxy's redirect to `/kirjaudu` inside the action response, so the client never updates the URL.
+- **Steps to reproduce:** 1. Run with `DEMO_ACCESS_CODE` set. 2. Open `/`, enter the right code, press "Jatka". 3. Look at the address bar.
+- **Expected:** the URL is `/kirjaudu` (for example, redirect straight to `/kirjaudu` from the action).
+- **Severity:** low (cosmetic; the right page is shown and a reload works)
+- **Status:** Open
+
 ## BUG-003: seeded short-notice scenarios go stale on the hosted demo
 - **Found:** 2026-12-02, during #005 (review)
 - **Where:** `seed_demo(now)` / `reset_demo()`, `/tyonjohto`

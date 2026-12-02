@@ -196,10 +196,39 @@ already running on port 3000, use it (gate off) or `npm run build` and
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->
+Unit, `src/features/access/gate.test.ts`:
+- AC1: without access, `/`, `/kirjaudu`, `/asiakas`, nested `/tyonjohto/pyynnot/<id>` redirect to `/paasy`.
+- AC1: without access, `/paasy` and `/paasy/` give null (no redirect loop).
+- AC1: `/paasyX` and `/paasy-foo` are not the access page: redirect without access, null with access.
+- AC1: with access, `/paasy` and `/paasy/` redirect to `/`; other paths give null.
+- AC1 (deviation): `isAccessPath` true for `/paasy` and `/paasy/`, false for `/paasyX`, `/`, `/paasy/x`.
+
+Unit, `src/features/access/token.test.ts`:
+- AC2: same code gives the same token; it is 64 lowercase hex chars.
+- AC2: different codes (including case and whitespace differences) give different tokens.
+- AC2: the token does not contain the code (also for a 64-hex-like code) and is not plain SHA-256 of the code alone.
+- AC2: empty and unicode codes give valid 64-hex tokens, unicode distinct from its ASCII lookalike.
+- AC2: `tokensMatch` true for equal tokens; false for one differing char (first and last), different length, empty vs token.
+
+E2E, `tests/e2e/smoke.spec.ts` (AC3 gate part, AC7):
+- AC3: opening `/` without the cookie lands on `/paasy`; a wrong code shows "Väärä pääsykoodi."; the right code goes to the login page (skipped when `E2E_ACCESS_CODE` is not set and the gate is off).
+- Found while running: after the right code the login page shows but the URL stays at `/` (BUG-004, low). The E2E asserts the login heading instead of the URL; not skipped, since AC3 only asks to land on the login page.
+- Run results: `E2E_BASE_URL=http://localhost:3100 E2E_ACCESS_CODE=<code> npm run test:e2e` against `next start` with `DEMO_ACCESS_CODE` set (no `.env.local` change): 2 passed, twice in a row. Gate off against `npm run dev` on 3000: AC3 skipped, AC7 passed.
+- AC7: supervisor login with the demo button; "Palauta demodata" first (starts from any state); 4 open requests; open "Toimitalo Länsi"; Laura Salo's score explanation opens; assign Laura and see the confirmation; customer 2 sees "Hyväksytty" for Toimitalo Länsi and no "Laura Salo" on the page; supervisor resets again.
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| gate.test: no loop on /paasy | `if (!hasAccess) return ACCESS_PATH;` | yes (1 test) | yes |
+| gate.test: access page redirects to / | with access `return null;` | yes (1 test) | yes |
+| gate.test: trailing slash | trailing slash regex made a no-op | yes (3 tests) | yes |
+| gate.test: /paasyX not the access page | `isAccessPath` uses `startsWith` | yes (2 tests) | yes |
+| gate.test: no access redirects every path | without access `return null;` | yes (2 tests) | yes |
+| token.test: not a plain hash of the code | prefix dropped from the hashed input | yes (1 test) | yes |
+| token.test: 64 lowercase hex | `padStart` removed | yes (2 tests) | yes |
+| token.test: different lengths false | length check removed | yes (1 test) | yes |
+| token.test: one differing char false | `return true;` | yes (1 test) | yes |
+| token.test: last char differs | loop skips the last character | yes (1 test) | yes |
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
