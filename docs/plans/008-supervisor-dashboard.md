@@ -1,6 +1,6 @@
 # 008: Supervisor dashboard (layout D)
 
-**Status:** Approved <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
+**Status:** Done <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/008-supervisor-dashboard
 
 ## Goal
@@ -313,6 +313,45 @@ spring DST).
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
+Lighter process agreed with the user (deadline): focus on blockers, real bugs, RLS or role leaks
+and the seed migration; nits kept to a minimum.
+
+Checks run in this session at `2dc6a95`: `npm run lint` clean, `npm run typecheck` clean,
+`npm test` 315 passed, 1 skipped (BUG-005, logged), `npm run build` succeeds with the three new
+routes. `npm run db:test` and the E2E smoke test were not re-run here (the test session reports
+both passing on a fresh seed).
+
+What was verified against the code:
+- **Roles and RLS:** the new routes sit under `/tyonjohto`, which `features/auth/routing.ts`
+  maps to the supervisor by prefix in the proxy; the layout and every page also call
+  `requireRole('supervisor')`. The new queries read `workers`, `shifts`, `audit_log`, `bookings`
+  and `change_requests` as the logged-in user; workers, shifts and audit_log are supervisor-only
+  in RLS, so no cleaner data can reach a customer. No service-role use was added.
+- **Seed migration:** `20261202000005_zero_hour_cleaner.sql` differs from the 003 `seed_demo`
+  only by Oona Rinne (worker row, 07:00 - 21:00 availability every day, reserve slot D+5
+  08:00 - 16:00). `create or replace` keeps the 003 revokes (not executable by API roles) and
+  `reset_demo` still calls it. The deployed app does not depend on the new row, so deploying the
+  code before `npx supabase db push --remote` cannot break the live demo.
+- **Dashboard numbers:** `buildDashboard` ranks with the same `buildMatchRequest` +
+  `rankCandidates` as the request page, so "Sopivia" matches what the request page lists.
+  `shiftsOn` and `cleanerOverview` rely on `toWorkerData`, which keeps active shifts only.
+- **Time:** `formatTimeRange` uses elapsed time for the duration and Helsinki days for the
+  end-day label (DST cases tested).
+- **Mutation checks:** the table is believable (each mutation maps to an assertion that reads
+  the affected value). Re-running one here was not possible: the review hook blocks code edits
+  from the reviewer, and it was not worked around.
+- **Docs:** changelog entries (Added and Changed) match the change; BUG-005 is logged with the
+  skipped test referencing it; CLAUDE.md lists the new `supervisor` and `cleaners` domains.
+
+Findings:
+- [nit] src/features/bookings/components/BookingDetails.tsx:13: `REQUEST_STATUS` repeats the request status labels that `change-requests` already owns (`StatusBadge`) → use the exported `StatusBadge` so the labels live in one place.
+- [nit] src/app/tyonjohto/pyynnot/[id]/page.tsx:258: the new "Nyt" card and `RequestDetails` ("Nykyinen aika") show the current booking time twice → drop one of them when the page is next touched (009 or later).
+- [nit] src/features/supervisor/components/QueueTable.tsx:968: an `awaiting_customer` row with 0 suitable cleaners is shown in red although it is (correctly) not counted in "Ei sopivaa siivoojaa" → colour red only for `new` rows, matching the summary card.
+
+Release note (not a finding): after the merge run `npx supabase db push --remote` and then
+"Palauta demodata" on the live site, as the plan says, so Oona Rinne appears there.
+
+**Verdict: Approved**
 
 ## Fix log
 <!-- /fix: each finding and how it was resolved. -->
