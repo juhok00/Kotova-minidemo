@@ -8,6 +8,35 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Formatting is Prettier's job; this turns off ESLint rules that would conflict with it.
   prettier,
+  {
+    // Matching is pure domain logic: no database, no UI framework, no I/O (plan 003).
+    files: ['src/features/matching/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@supabase/*',
+                'react',
+                'react/*',
+                'react-dom',
+                'react-dom/*',
+                'next',
+                'next/*',
+              ],
+              message: 'features/matching must stay pure: no Supabase, React or Next imports.',
+            },
+            {
+              group: ['@/shared/supabase', '@/shared/supabase/*'],
+              message: 'features/matching must stay pure: it gets data as plain values.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores([
     '.next/**',
     'out/**',
