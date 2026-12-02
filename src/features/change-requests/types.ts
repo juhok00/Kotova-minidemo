@@ -1,4 +1,4 @@
-import type { Task } from '@/features/matching';
+import type { Qualification, Task, TimeRange, UrgencyTier } from '@/features/matching';
 
 export const REQUEST_STATUSES = [
   'new',
@@ -34,4 +34,44 @@ export type CustomerChangeRequest = {
   status: RequestStatus;
   decisionReason: string | null;
   createdAt: Date;
+};
+
+/** An open request in the supervisor's queue, with urgency computed when it was read. */
+export type SupervisorQueueItem = {
+  id: string;
+  status: RequestStatus;
+  kind: RequestKind;
+  customerName: string;
+  siteName: string;
+  bookingRange: TimeRange;
+  requestedStart: Date | null;
+  requestedDurationMinutes: number | null;
+  requestedTasks: Task[] | null;
+  createdAt: Date;
+  urgency: UrgencyTier;
+  /** The earlier of the original and the requested start: what the urgency is measured from. */
+  affectedStart: Date;
+};
+
+/** One request with everything the supervisor's detail page and the matching need. */
+export type RequestDetail = {
+  id: string;
+  status: RequestStatus;
+  kind: RequestKind;
+  requestedStart: Date | null;
+  requestedDurationMinutes: number | null;
+  requestedTasks: Task[] | null;
+  customerNote: string;
+  createdAt: Date;
+  customerName: string;
+  booking: { id: string; range: TimeRange; tasks: Task[]; status: 'scheduled' | 'cancelled' };
+  site: {
+    id: string;
+    name: string;
+    address: string;
+    area: string;
+    requiredQualifications: Qualification[];
+  };
+  /** The cleaner on the booking's active shift, if any. */
+  currentWorker: { id: string; name: string } | null;
 };

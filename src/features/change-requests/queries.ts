@@ -1,10 +1,19 @@
-import { TASKS, type Task } from '@/features/matching';
+import { z } from 'zod';
+import { QUALIFICATIONS, TASKS, type Qualification, type Task } from '@/features/matching';
 import { createSupabaseServerClient } from '@/shared/supabase/server';
 import { parseTstzRange } from '@/shared/supabase/ranges';
+import { buildQueue, type QueueRequest } from './queue';
 import { OPEN_STATUSES } from './rules';
-import type { CustomerChangeRequest, RequestKind, RequestStatus } from './types';
+import type {
+  CustomerChangeRequest,
+  RequestDetail,
+  RequestKind,
+  RequestStatus,
+  SupervisorQueueItem,
+} from './types';
 
-// Runs as the logged-in user: RLS limits a customer to their own requests.
+// Runs as the logged-in user: RLS limits a customer to their own requests, and only a
+// supervisor can read the cleaner data the detail query embeds.
 
 type RequestRow = {
   id: string;
@@ -22,6 +31,10 @@ type RequestRow = {
 
 function isTask(value: string): value is Task {
   return (TASKS as readonly string[]).includes(value);
+}
+
+function isQualification(value: string): value is Qualification {
+  return (QUALIFICATIONS as readonly string[]).includes(value);
 }
 
 function toCustomerRequest(row: RequestRow): CustomerChangeRequest {
@@ -66,4 +79,118 @@ export async function hasOpenRequest(bookingId: string): Promise<boolean> {
     .in('status', [...OPEN_STATUSES]);
   if (error) throw new Error(`Could not check open requests: ${error.message}`);
   return (count ?? 0) > 0;
+}
+
+const REQUEST_FIELDS =
+  'id, kind, status, requested_start, requested_duration_minutes, requested_tasks, created_at';
+
+type RequestFieldsRow = {
+  id: string;
+  kind: string;
+  status: string;
+  requested_start: string | null;
+  requested_duration_minutes: number | null;
+  requested_tasks: string[] | null;
+  created_at: string;
+};
+
+function requestFields(row: RequestFieldsRow) {
+  return {
+    id: row.id,
+    kind: row.kind as RequestKind,
+    status: row.status as RequestStatus,
+    requestedStart: row.requested_start ? new Date(row.requested_start) : null,
+    requestedDurationMinutes: row.requested_duration_minutes,
+    requestedTasks: row.requested_tasks ? row.requested_tasks.filter(isTask) : null,
+    createdAt: new Date(row.created_at),
+  };
+}
+
+type QueueRow = RequestFieldsRow & {
+  booking: {
+    during: unknown;
+    site: { name: string; customer: { name: string } | null } | null;
+  } | null;
+};
+
+/** Open requests for the supervisor, in queue order with urgency computed at `now`. */
+export async function getSupervisorQueue(now: Date): Promise<SupervisorQueueItem[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('change_requests')
+    .select(
+      `${REQUEST_FIELDS}, booking:bookings(during, site:sites(name, customer:customers(name)))`,
+    )
+    .in('status', [...OPEN_STATUSES]);
+  if (error) throw new Error(`Could not load the request queue: ${error.message}`);
+  const requests: QueueRequest[] = (data as unknown as QueueRow[])
+    .filter((row) => row.booking !== null)
+    .map((row) => ({
+      ...requestFields(row),
+      customerName: row.booking?.site?.customer?.name ?? '',
+      siteName: row.booking?.site?.name ?? '',
+      bookingRange: parseTstzRange(String(row.booking?.during)),
+    }));
+  return buildQueue(requests, now);
+}
+
+type DetailRow = RequestFieldsRow & {
+  customer_note: string;
+  booking: {
+    id: string;
+    during: unknown;
+    tasks: string[];
+    status: string;
+    site: {
+      id: string;
+      name: string;
+      address: string;
+      area: string;
+      required_qualifications: string[];
+      customer: { name: string } | null;
+    } | null;
+    shifts: { status: string; worker: { id: string; name: string } | null }[];
+  } | null;
+};
+
+/** One request for the supervisor, or null when the id is malformed or unknown. */
+export async function getRequestDetail(id: string): Promise<RequestDetail | null> {
+  if (!z.uuid().safeParse(id).success) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('change_requests')
+    .select(
+      `${REQUEST_FIELDS}, customer_note, ` +
+        'booking:bookings(id, during, tasks, status, ' +
+        'site:sites(id, name, address, area, required_qualifications, customer:customers(name)), ' +
+        'shifts(status, worker:workers(id, name)))',
+    )
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw new Error(`Could not load the request: ${error.message}`);
+  const row = data as unknown as DetailRow | null;
+  const booking = row?.booking;
+  const site = booking?.site;
+  if (!row || !booking || !site) return null;
+
+  const activeShift = booking.shifts.find((shift) => shift.status === 'active');
+  return {
+    ...requestFields(row),
+    customerNote: row.customer_note,
+    customerName: site.customer?.name ?? '',
+    booking: {
+      id: booking.id,
+      range: parseTstzRange(String(booking.during)),
+      tasks: booking.tasks.filter(isTask),
+      status: booking.status === 'cancelled' ? 'cancelled' : 'scheduled',
+    },
+    site: {
+      id: site.id,
+      name: site.name,
+      address: site.address,
+      area: site.area,
+      requiredQualifications: site.required_qualifications.filter(isQualification),
+    },
+    currentWorker: activeShift?.worker ?? null,
+  };
 }
