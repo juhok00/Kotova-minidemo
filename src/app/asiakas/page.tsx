@@ -1,0 +1,80 @@
+import Link from 'next/link';
+import { AppHeader, requireRole } from '@/features/auth';
+import {
+  BookingList,
+  getCustomerBookings,
+  getCustomerName,
+  getCustomerSites,
+  SiteList,
+  upcomingBookings,
+} from '@/features/bookings';
+import {
+  ChangeRequestList,
+  getCustomerRequests,
+  isOpenStatus,
+  requestBlockReason,
+} from '@/features/change-requests';
+import { Banner } from '@/shared/ui';
+
+export default async function CustomerPage({ searchParams }: PageProps<'/asiakas'>) {
+  const user = await requireRole('customer');
+  const { luotu } = await searchParams;
+  const [customerName, sites, bookings, requests] = await Promise.all([
+    getCustomerName(),
+    getCustomerSites(),
+    getCustomerBookings(),
+    getCustomerRequests(),
+  ]);
+
+  const now = new Date();
+  const openBookingIds = new Set(
+    requests.filter((request) => isOpenStatus(request.status)).map((request) => request.bookingId),
+  );
+  const bookingItems = upcomingBookings(bookings, now).map((booking) => {
+    const reason = requestBlockReason(booking, openBookingIds.has(booking.id), now);
+    return {
+      booking,
+      action: reason ? (
+        <span className="text-slate-600">{reason}</span>
+      ) : (
+        <Link
+          href={`/asiakas/pyynnot/uusi?varaus=${booking.id}`}
+          className="font-medium text-sky-800 underline"
+        >
+          Pyydä muutosta
+        </Link>
+      ),
+    };
+  });
+
+  return (
+    <>
+      <AppHeader title={customerName ?? 'Asiakas'} userLabel={user.email} />
+      <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-6 py-10">
+        <h1 className="text-2xl font-semibold">{customerName ?? 'Asiakas'}</h1>
+        {luotu === '1' && <Banner tone="success">Muutospyyntö lähetetty.</Banner>}
+
+        <section aria-labelledby="bookings-heading" className="flex flex-col gap-3">
+          <h2 id="bookings-heading" className="text-lg font-semibold">
+            Tulevat siivoukset
+          </h2>
+          <BookingList items={bookingItems} />
+        </section>
+
+        <section aria-labelledby="requests-heading" className="flex flex-col gap-3">
+          <h2 id="requests-heading" className="text-lg font-semibold">
+            Muutospyynnöt
+          </h2>
+          <ChangeRequestList requests={requests} />
+        </section>
+
+        <section aria-labelledby="sites-heading" className="flex flex-col gap-3">
+          <h2 id="sites-heading" className="text-lg font-semibold">
+            Kohteet
+          </h2>
+          <SiteList sites={sites} />
+        </section>
+      </main>
+    </>
+  );
+}

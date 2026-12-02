@@ -9,10 +9,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 - Project scaffold: Next.js 16 app with a Finnish home page that shows whether the database connection works, local Supabase setup with sign-ups disabled, and lint, typecheck, test and format scripts (#001).
 - Database for the demo: tables for customers, sites, cleaners, availability, reserve slots, absences, bookings, shifts, change requests and an audit log; row level security so customers see only their own data and never cleaner data; double-booking protection; the `assign_shift` and `reset_demo` database functions; three demo users and seeded demo data with four scenarios built relative to the current time; `npm run db:types` for generated database types; research notes on site qualifications in `docs/qualifications.md` (#002).
 - Matching logic for change requests: live urgency (advance, short notice, in progress) and queue order, hard constraints (availability or reserve, absences, overlapping shifts, 30 min travel buffer between areas, skills, site qualifications, contract hours and the 48 h weekly cap), urgency-dependent scoring, Finnish explanations for every cleaner, near-matches with whether a supervisor may override them, and the 3 nearest alternative slots when nobody fits; Helsinki time helpers (#003).
+- Login page with one-click demo accounts, role-based routing (customers to `/asiakas`, the supervisor to `/tyonjohto`) and logout; the customer view with sites, upcoming cleanings, change requests and their status; a form to request moving a cleaning or changing its length or tasks, with Finnish validation messages; a placeholder supervisor page (#004).
 
 ### Changed
 
 ### Fixed
+- The change request form no longer turns a booking whose length is off the half-hour grid (for example 6 h 20 min) into a 30 min request; the current length is offered and kept. The default start time is now the nearest half hour to the booking's start (#004).
 - A customer can no longer request moving a booking to a time in the past, and a change on a cancelled or already started booking can no longer be assigned (#002).
 
 ### Removed
