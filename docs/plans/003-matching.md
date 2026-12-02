@@ -1,6 +1,6 @@
 # 003: Matching logic
 
-**Status:** Approved
+**Status:** Done
 **Branch:** feature/003-matching
 
 (Approved by the user in chat on 2026-12-02. Choices made in chat: override allowed for hours, travel and availability; scoring weights depend on urgency.)
@@ -268,6 +268,19 @@ Mutations were applied and restored one at a time by a scratchpad script (not co
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
+Reviewed `253e180..3f3024e` (implementation `38c283c`, hook fix `e06d8e3`, tests `3f3024e`) on 2026-12-02.
+
+Checks run by the reviewer: `npm run lint`, `npm run typecheck`, `npm test` (9 files, 106 tests passed), `npm run build` (compiled), all exit 0. No skipped, `only` or `todo` tests.
+Re-run mutation checks: `rank.ts` `every` to `some` for `canOverride` (2 AC9 tests failed), `hours.ts` cap `>` to `>=` (AC8 exactly 48 h test failed); both restored, `git diff --exit-code` clean, full suite green again.
+AC14: a temporary `import 'react'` and a temporary `import ... from '@/shared/supabase/server'` in `types.ts` each made ESLint fail with `no-restricted-imports`; reverted, `git diff --exit-code` clean.
+Plan conformance: AC1 to AC14 are implemented as written; the three recorded deviations are reasonable and internal. Every AC has tests named after it, edge cases from the test plan are present (DST weeks, 29/30 min gaps, week boundary, 48 h equality, now + 2 h cutoff, Finnish collation). No irrelevant tests found.
+
+- [nit] eslint.config.mjs:31: the `@/shared/supabase` restriction only matches the alias, so a relative `../../shared/supabase/server` import would pass → add `**/shared/supabase`, `**/shared/supabase/*` to that pattern group.
+- [nit] src/features/matching/request.ts:11: `MINUTE_MS` is defined again here although `ranges.ts` exports it → import it from `./ranges`.
+- [nit] src/features/matching/rank.ts:16: the final tie-break returns `1` when two ids are equal, so the comparator is not symmetric for duplicate ids → `a.workerId.localeCompare(b.workerId)` or return 0 on equality (ids are unique in practice, so no behaviour change).
+- [nit] docs/plans/003-matching.md (Deviations): the merged workflow-hook fix `e06d8e3` (`.claude/hooks/`, outside this plan, made with the user's OK) is on this branch but not mentioned in the plan → add one line under Deviations so the branch history is explained by the plan.
+
+**Verdict: Approved**
 
 ## Fix log
 <!-- /fix: each finding and how it was resolved. -->
