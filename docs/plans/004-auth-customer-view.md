@@ -211,10 +211,95 @@ Before writing Next code, read `node_modules/next/dist/docs/` for proxy redirect
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->
+Written from the ACs and the test plan before reading the implementation.
+
+**AC2 `parseLoginForm`** (`src/features/auth/schemas.test.ts`)
+- valid email + password returns ok with the trimmed data
+- empty email gives an email field error; empty password gives a password field error; both empty gives both
+- (dropped: malformed email. AC2 only asks for empty-field errors; a bad email is refused by Supabase Auth.)
+
+**AC3 `resolveRoute` / `authStateFromClaims`** (`src/features/auth/routing.test.ts`)
+- anonymous: `/kirjaudu` allowed; `/`, `/asiakas`, `/tyonjohto`, `/asiakas/pyynnot/uusi` go to `/kirjaudu`
+- logged in (both roles): `/` and `/kirjaudu` go to the role home
+- customer on `/tyonjohto`, `/tyonjohto/pyynnot/x` goes to `/asiakas`; customer on `/asiakas/...` allowed
+- supervisor on `/asiakas`, `/asiakas/pyynnot/uusi` goes to `/tyonjohto`; supervisor on `/tyonjohto/...` allowed
+- `/tyonjohtoX` as customer is not treated as the supervisor area (prefix is not a segment), and `/asiakasX` likewise as supervisor
+- trailing slash: `/asiakas/` as supervisor redirects, `/tyonjohto/` as customer redirects
+- unknown role on any path goes to `/kirjaudu?virhe=rooli`
+- `authStateFromClaims`: null claims is anonymous; claims without `app_metadata.role` and with an unknown role are `unknown_role`; valid roles map to themselves
+
+**AC6 `requestBlockReason`** (`src/features/change-requests/rules.test.ts`)
+- start exactly now gives "Siivous on jo alkanut"; start in the past too
+- cancelled future booking gives "Varaus on peruttu"
+- open request on a future booking gives the open-request reason
+- future, not cancelled, no open request gives null
+- `isOpenStatus`: `new` and `awaiting_customer` open; `approved`, `rejected`, `cancelled` not (closed request does not block)
+
+**AC6/AC5 `upcomingBookings`** (`src/features/bookings/upcoming.test.ts`)
+- excludes ended and cancelled bookings, keeps an in-progress one (not yet ended). Sorting by start is done by the query (`getCustomerBookings`), so it is covered by the manual AC5 check, not here.
+
+**AC7 status labels and `describeRequest`** (`src/features/change-requests/rules.test.ts`)
+- every one of the 5 statuses has its Finnish label
+- move request describes the new time in Helsinki format; scope request with only duration, only tasks, both (Finnish task names)
+- (decision reason is rendered by `ChangeRequestList`, not `describeRequest`: manual AC7 check.)
+
+**AC8 `parseChangeRequestForm` move** (`src/features/change-requests/schemas.test.ts`)
+- future date + grid time returns the correct UTC instant (winter +02:00)
+- DST spring date (2027-03-28) and autumn date (2027-10-31) give the right UTC instant
+- 21:00 accepted (last slot), 21:30 and 06:30 rejected, 09:15 rejected
+- missing date rejected; nonexistent date (2027-02-30) rejected
+- time in the past and exactly now rejected
+- the booking's own start rejected
+- note over 1000 chars rejected; exactly 1000 accepted
+
+**AC9 `parseChangeRequestForm` scope**
+- no tasks rejected; unknown task rejected
+- duration 45 min (off grid), 0, 750 (over 12 h) rejected; 30 and 720 accepted when changed
+- same duration and same tasks in a different order is "nothing changed"
+- only duration changed: requestedTasks null; only tasks changed: requested duration null
+- duplicate tasks do not produce duplicates (or are treated as the same set)
+- unknown kind rejected
+
+**AC11 `changeRequestErrorMessage`**
+- `23505` and `42501` map to their messages; unknown code, null and undefined map to the generic message
+
+**AC13 `formatHelsinkiDateTime` / `helsinkiDateInput` / `helsinkiDateTimeFromInput`** (`src/shared/time/helsinki.test.ts`, extend)
+- winter and summer instants give the right weekday, `d.M.yyyy`, `klo H.mm`
+- both sides of DST change
+- midnight Helsinki (shown as `klo 0.00`) and a UTC instant on the previous UTC day
+- `helsinkiDateInput` near midnight uses the Helsinki date
+
+**Bookings format** (`src/features/bookings/format.test.ts`)
+- `formatBookingTime` gives "<date time>, kesto 3 h" / "2,5 h"; `formatTasks` uses Finnish labels
+
+**`parseTstzRange`** (`src/shared/supabase/ranges.test.ts`)
+- parses a Postgres tstzrange string; throws on invalid or unbounded input
+
+Not unit tested (manual at checkpoint or in review, per the test plan): AC1, AC4, AC5 page contents, AC10, AC12, AC14, AC15, the proxy wiring.
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| AC2: an empty password gives a password field error only | `schemas.ts` (auth): dropped `.min(1, 'Anna salasana.')` | Yes (ok was true) | Yes |
+| AC3: a path that only starts with the area name is not that area | `routing.ts`: `startsWith(`${base}/`)` to `startsWith(base)` | Yes (`/tyonjohtoX` redirected) | Yes |
+| AC3: a trailing slash does not bypass the role check | `routing.ts`: skipped `normalize(pathname)` | Yes (null instead of `/asiakas`) | Yes |
+| AC3: a supervisor in the customer area goes to /tyonjohto | `routing.ts`: removed the section role check | Yes (null) | Yes |
+| AC3: a role in user_metadata is not trusted | `roles.ts`: fell back to `user_metadata` | Yes (`supervisor`) | Yes |
+| AC5: keeps scheduled bookings that have not ended | `upcoming.ts`: dropped the `scheduled` filter | Yes (cancelled kept) | Yes |
+| AC5: respects a non-UTC offset (`parseTstzRange`) | `ranges.ts`: offset replaced with `Z` | Yes (2 h off) | Yes |
+| AC6: a booking starting exactly now has already started | `rules.ts`: `<=` to `<` | Yes (null) | Yes |
+| AC6: closed requests do not block | `rules.ts`: added `approved` to `OPEN_STATUSES` | Yes | Yes |
+| AC7: every request status has its Finnish label | `rules.ts`: `awaiting_customer` label to "Käsittelyssä" | Yes | Yes |
+| AC7: only new tasks shows Finnish task names | `rules.ts`: raw task keys instead of `TASK_LABELS` | Yes | Yes |
+| AC8: the spring DST date uses summer time | `helsinki.ts`: fixed `+02:00` instead of Helsinki zone | Yes (1 h off) | Yes |
+| AC8: 07:00 and 21:00 are on the grid | `schemas.ts`: start grid length 29 to 28 | Yes (21:00 rejected) | Yes |
+| AC8: a time exactly now is rejected | `schemas.ts`: `<=` to `<` | Yes (accepted) | Yes |
+| AC8: the booking's own current start is rejected | `schemas.ts`: same-start check disabled | Yes (accepted) | Yes |
+| AC9: only changed tasks send a null duration | `schemas.ts`: always send minutes | Yes (180 instead of null) | Yes |
+| AC9: same tasks in another order is "nothing changed" | `schemas.ts`: `sameTasks` compares without normalizing | First run: survived (form tasks are normalized earlier and the fixture booking was already in canonical order). Added a reversed-order booking case; rerun: Yes | Yes |
+| AC9: a note over 1000 characters is rejected | `schemas.ts`: `NOTE_MAX_LENGTH` 1000 to 1001 | Yes (accepted) | Yes |
+| AC11: an RLS refusal means the booking can no longer be changed | `rules.ts`: removed the `42501` case | Yes (generic message) | Yes |
+| AC13: winter time gives the Finnish weekday | `helsinki.ts`: weekday array starting from `ma` | Yes ("ke" instead of "ti") | Yes |
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->

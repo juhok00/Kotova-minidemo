@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   addHelsinkiDays,
   formatHelsinkiClock,
+  formatHelsinkiDateTime,
+  helsinkiDateInput,
+  helsinkiDateTimeFromInput,
   helsinkiLocal,
   isoWeekRangeInHelsinki,
   isoWeekdayInHelsinki,
@@ -77,5 +80,50 @@ describe('formatHelsinkiClock', () => {
   it('formats Helsinki time as H.mm without a leading zero', () => {
     expect(formatHelsinkiClock(at('2026-12-02T07:45:00Z'))).toBe('9.45');
     expect(formatHelsinkiClock(at('2026-06-10T10:00:00Z'))).toBe('13.00');
+  });
+});
+
+describe('formatHelsinkiDateTime', () => {
+  it('AC13: winter time gives the Finnish weekday, d.M.yyyy and klo H.mm', () => {
+    expect(formatHelsinkiDateTime(at('2026-12-08T07:00:00Z'))).toBe('ti 8.12.2026 klo 9.00');
+  });
+
+  it('AC13: summer time is UTC+3', () => {
+    expect(formatHelsinkiDateTime(at('2026-06-10T06:05:00Z'))).toBe('ke 10.6.2026 klo 9.05');
+  });
+
+  it('AC13: both sides of the spring DST change', () => {
+    // Saturday 27.3.2027 is UTC+2, Sunday 28.3.2027 after 03:00 is UTC+3.
+    expect(formatHelsinkiDateTime(at('2027-03-27T07:00:00Z'))).toBe('la 27.3.2027 klo 9.00');
+    expect(formatHelsinkiDateTime(at('2027-03-28T07:00:00Z'))).toBe('su 28.3.2027 klo 10.00');
+  });
+
+  it('AC13: both sides of the autumn DST change', () => {
+    expect(formatHelsinkiDateTime(at('2027-10-30T07:00:00Z'))).toBe('la 30.10.2027 klo 10.00');
+    expect(formatHelsinkiDateTime(at('2027-10-31T07:00:00Z'))).toBe('su 31.10.2027 klo 9.00');
+  });
+
+  it('AC13: Helsinki midnight is the next day even though UTC is still the previous day', () => {
+    expect(formatHelsinkiDateTime(at('2026-12-31T22:00:00Z'))).toBe('pe 1.1.2027 klo 0.00');
+  });
+});
+
+describe('helsinkiDateInput', () => {
+  it('AC8: gives the Helsinki calendar date as yyyy-MM-dd with zero padding', () => {
+    expect(helsinkiDateInput(at('2026-03-05T10:00:00Z'))).toBe('2026-03-05');
+    expect(helsinkiDateInput(at('2026-12-31T22:30:00Z'))).toBe('2027-01-01');
+  });
+});
+
+describe('helsinkiDateTimeFromInput', () => {
+  it('AC8: converts a Helsinki date and clock to the instant in winter and summer', () => {
+    expect(helsinkiDateTimeFromInput('2026-12-10', '09:00')).toEqual(at('2026-12-10T07:00:00Z'));
+    expect(helsinkiDateTimeFromInput('2026-06-10', '09:00')).toEqual(at('2026-06-10T06:00:00Z'));
+  });
+
+  it('AC8: returns null for a date that does not exist or is malformed', () => {
+    expect(helsinkiDateTimeFromInput('2026-02-30', '09:00')).toBeNull();
+    expect(helsinkiDateTimeFromInput('2026-13-01', '09:00')).toBeNull();
+    expect(helsinkiDateTimeFromInput('10.12.2026', '09:00')).toBeNull();
   });
 });
