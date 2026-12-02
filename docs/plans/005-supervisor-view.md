@@ -1,6 +1,6 @@
 # 005: Supervisor view
 
-**Status:** Approved <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
+**Status:** Done <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/005-supervisor-view
 
 
@@ -338,6 +338,41 @@ reason, `git checkout`, `git diff --exit-code` clean, test passing again. No bug
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
+Reviewed `3e8cbf3..bf0135f` against the plan with the lighter process agreed for the deadline
+(blockers, real bugs and should-fix items; nits kept to a minimum).
+
+Checks run in this session: `npm run lint`, `npm run typecheck`, `npm test` (19 files, 238 tests
+passed) and `npm run build` all pass. Mutation re-run: `rules.ts` `<= now` to `< now` made
+"AC12: a booking starting exactly now has already started" fail; restored, `git diff --exit-code` clean.
+
+Verified in code: every page and both actions call `requireRole('supervisor')`, and the proxy guards
+`/tyonjohto/*`; `assign_shift` and `reset_demo` check `is_supervisor()` again in the database, no
+service role at runtime. `assignWorker` validates both ids with zod, re-ranks on fresh data and
+refuses a non-eligible cleaner before the RPC, so the browser is not trusted. The previous worker id
+is read before the RPC, so the confirmation names the right person. `buildMatchRequest` uses the same
+new-range rule as `assign_shift` (requested start or old start, requested or old duration). The
+nested `.eq`/`.overlaps` filters in `getDayTimeline` filter only the embedded rows (no `!inner`), so
+every cleaner still gets a row. No XSS paths (React escapes all text; `virhe` only selects a fixed
+message). Changelog entry is accurate; deviations are listed and reasonable.
+
+- [should-fix] src/features/assignment/rules.ts:63: `assignBlockReason` only checks the booking's
+  current start. A move request whose requested start has already passed (filed earlier, left in the
+  queue) still shows "Valitse", and `assign_shift` then creates a shift in the past. Not reachable
+  with the seeded scenarios (1 and 4 move to D+2/D+3, 2 and 3 have no requested start), so it does
+  not block the demo. → also block when `requestedStart <= now`, with the same check in
+  `assign_shift`. Logged as BUG-002.
+- [should-fix] (plan 007, deploy): the seed is relative to the time `reset_demo()` last ran. If the
+  hosted DB is seeded well before evaluators arrive, scenarios 2 and 3 (short notice, a few hours
+  ahead) will have started and show "Käynnissä" with no buttons, and AC1's order no longer holds.
+  → before the evaluation press "Palauta demodata" (or reseed on deploy), and tell evaluators in
+  README/KUVAUS to press it first. Logged as BUG-003.
+- [nit] src/features/assignment/components/AssignmentConfirmation.tsx:17: "same cleaner" is decided
+  by comparing names, not ids → compare `aiempi` with `detail.currentWorker.id`.
+- [nit] src/features/change-requests/components/UrgencyBadge.tsx:20: the countdown ticks live but the
+  tier label does not (an "Ennakkoon" item stays labelled so after crossing 24 h until reload).
+  Acceptable for the demo.
+
+**Verdict: Approved**
 
 ## Fix log
 <!-- /fix: each finding and how it was resolved. -->
