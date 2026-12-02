@@ -275,6 +275,14 @@ Written from the ACs and the test plan before reading the implementation.
 **`parseTstzRange`** (`src/shared/supabase/ranges.test.ts`)
 - parses a Postgres tstzrange string; throws on invalid or unbounded input
 
+**Review should-fix: off-grid booking duration** (`src/features/change-requests/schemas.test.ts`, written after the fix from the review finding, before reading the fix)
+- `durationOptionsFor` with an on-grid current length is exactly the 30 min grid (no extra option)
+- `durationOptionsFor` with an off-grid current length (380) contains the grid plus 380, sorted, no duplicates
+- scope on an off-grid booking: duration kept at the current length and only tasks changed gives `requestedDurationMinutes` null and the new tasks
+- scope on an off-grid booking: an off-grid length that is not the current one (e.g. 370) is still rejected
+- scope on an off-grid booking: current length and same tasks is "nothing changed"
+- scope on an off-grid booking: changing to a grid length (360) is accepted with 360
+
 Not unit tested (manual at checkpoint or in review, per the test plan): AC1, AC4, AC5 page contents, AC10, AC12, AC14, AC15, the proxy wiring.
 
 ## Mutation checks
@@ -300,6 +308,11 @@ Not unit tested (manual at checkpoint or in review, per the test plan): AC1, AC4
 | AC9: a note over 1000 characters is rejected | `schemas.ts`: `NOTE_MAX_LENGTH` 1000 to 1001 | Yes (accepted) | Yes |
 | AC11: an RLS refusal means the booking can no longer be changed | `rules.ts`: removed the `42501` case | Yes (generic message) | Yes |
 | AC13: winter time gives the Finnish weekday | `helsinki.ts`: weekday array starting from `ma` | Yes ("ke" instead of "ti") | Yes |
+| AC9 (review): keeping the current off-grid length and changing only tasks sends a null duration | `schemas.ts`: `parseScope` checks `DURATION_OPTIONS` instead of `durationOptionsFor(currentMinutes)` | Yes (duration rejected) | Yes |
+| AC9 (review): an off-grid current length is offered in order next to the grid | `schemas.ts`: `durationOptionsFor` returns only the grid for an off-grid length | Yes (380 missing) | Yes |
+| AC9 (review): an off-grid current length is offered in order next to the grid | `schemas.ts`: `durationOptionsFor` drops the sort | Yes (380 last) | Yes |
+| AC9 (review): an on-grid current length adds no extra option | `schemas.ts`: removed the on-grid early return (current length added twice) | Yes (duplicate 180) | Yes |
+| AC9 (review): another off-grid length is still rejected | `schemas.ts`: `durationOptionsFor` also offers 370 | Yes (370 accepted) | Yes |
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->

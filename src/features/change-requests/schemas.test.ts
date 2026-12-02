@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Task } from '@/features/matching';
-import { parseChangeRequestForm, type ParseResult } from './schemas';
+import {
+  DURATION_OPTIONS,
+  durationOptionsFor,
+  parseChangeRequestForm,
+  type ParseResult,
+} from './schemas';
 
 const NOW = new Date('2026-12-02T10:00:00Z');
 
@@ -179,6 +184,57 @@ describe('parseChangeRequestForm: scope', () => {
   it('AC9: 30 min and 12 h are the accepted limits', () => {
     expect(dataOf(scope('30', BOOKING.tasks)).requestedDurationMinutes).toBe(30);
     expect(dataOf(scope('720', BOOKING.tasks)).requestedDurationMinutes).toBe(720);
+  });
+});
+
+// Thursday 10.12.2026 8.00 Helsinki, 380 min (6 h 20 min): off the 30 min grid, like the seeded
+// kitchen bookings.
+const OFF_GRID_BOOKING = {
+  range: { start: new Date('2026-12-10T06:00:00Z'), end: new Date('2026-12-10T12:20:00Z') },
+  tasks: ['perussiivous', 'keittiosiivous'] as Task[],
+};
+
+const offGridScope = (duration: string, tasks: string[]) =>
+  parseChangeRequestForm(form({ kind: 'scope', duration, tasks }), OFF_GRID_BOOKING, NOW);
+
+describe('durationOptionsFor (review: off-grid booking length)', () => {
+  it('AC9: an on-grid current length adds no extra option', () => {
+    expect(durationOptionsFor(180)).toEqual([...DURATION_OPTIONS]);
+  });
+
+  it('AC9: an off-grid current length is offered in order next to the grid', () => {
+    const options = durationOptionsFor(380);
+    expect(options).toContain(380);
+    expect(options.filter((minutes) => minutes !== 380)).toEqual([...DURATION_OPTIONS]);
+    expect(options).toEqual([...options].sort((a, b) => a - b));
+  });
+});
+
+describe('parseChangeRequestForm: scope on an off-grid booking (review)', () => {
+  it('AC9: keeping the current off-grid length and changing only tasks sends a null duration', () => {
+    const data = dataOf(offGridScope('380', ['perussiivous', 'keittiosiivous', 'ikkunanpesu']));
+    expect(data.requestedDurationMinutes).toBeNull();
+    expect(data.requestedTasks).toEqual(
+      expect.arrayContaining(['perussiivous', 'keittiosiivous', 'ikkunanpesu']),
+    );
+    expect(data.requestedTasks).toHaveLength(3);
+  });
+
+  it('AC9: the current off-grid length with the same tasks is "nothing changed"', () => {
+    const errors = errorsOf(offGridScope('380', ['keittiosiivous', 'perussiivous']));
+    expect(Object.values(errors)).toContain('Muuta kestoa tai tehtäviä.');
+  });
+
+  it('AC9: another off-grid length is still rejected', () => {
+    expect(errorsOf(offGridScope('370', ['perussiivous'])).duration).toBe(
+      'Valitse kesto listasta.',
+    );
+  });
+
+  it('AC9: changing an off-grid booking to a grid length sends that length', () => {
+    const data = dataOf(offGridScope('360', OFF_GRID_BOOKING.tasks));
+    expect(data.requestedDurationMinutes).toBe(360);
+    expect(data.requestedTasks).toBeNull();
   });
 });
 
