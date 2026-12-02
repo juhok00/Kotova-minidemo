@@ -25,6 +25,7 @@ Supabase CLI is an npm dev dependency: always run it as `npx supabase ...` (no g
 | Lint       | `npm run lint` |
 | Typecheck  | `npm run typecheck` |
 | Tests      | `npm test` |
+| DB types   | `npm run db:types` (regenerates `src/shared/supabase/database.types.ts` from the local DB) |
 | DB tests   | `npm run db:test` (pgTAP, from plan 002; needs the local DB running, not run by the hook) |
 | Format     | `npm run format` |
 | Build      | `npm run build` |
