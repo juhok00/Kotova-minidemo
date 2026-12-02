@@ -2,7 +2,15 @@
 export { createChangeRequest, type CreateRequestState } from './actions';
 export { ChangeRequestForm, type ChangeRequestFormDefaults } from './components/ChangeRequestForm';
 export { ChangeRequestList } from './components/ChangeRequestList';
-export { getCustomerRequests, hasOpenRequest } from './queries';
+export { RequestDetails } from './components/RequestDetails';
+export { RequestQueue } from './components/RequestQueue';
+export {
+  getCustomerRequests,
+  getRequestDetail,
+  getSupervisorQueue,
+  hasOpenRequest,
+} from './queries';
+export { affectedStartOf, buildQueue, type QueueRequest } from './queue';
 export {
   BLOCK_REASONS,
   OPEN_STATUSES,
@@ -27,6 +35,8 @@ export {
   REQUEST_STATUSES,
   type ChangeRequestInput,
   type CustomerChangeRequest,
+  type RequestDetail,
   type RequestKind,
   type RequestStatus,
+  type SupervisorQueueItem,
 } from './types';

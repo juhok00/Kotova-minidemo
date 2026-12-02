@@ -1,14 +1,7 @@
 import { formatHelsinkiDateTime } from '@/shared/time';
-import { describeRequest, STATUS_LABELS } from '../rules';
-import type { CustomerChangeRequest, RequestStatus } from '../types';
-
-const STATUS_CLASSES: Readonly<Record<RequestStatus, string>> = {
-  new: 'bg-amber-100 text-amber-900',
-  awaiting_customer: 'bg-sky-100 text-sky-900',
-  approved: 'bg-green-100 text-green-900',
-  rejected: 'bg-red-100 text-red-900',
-  cancelled: 'bg-slate-200 text-slate-800',
-};
+import { describeRequest } from '../rules';
+import type { CustomerChangeRequest } from '../types';
+import { StatusBadge } from './StatusBadge';
 
 /** The customer's own requests, newest first (the query orders them). */
 export function ChangeRequestList({ requests }: { requests: readonly CustomerChangeRequest[] }) {
@@ -19,11 +12,7 @@ export function ChangeRequestList({ requests }: { requests: readonly CustomerCha
         <li key={request.id} className="rounded-md border border-slate-200 bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-medium">{request.siteName}</p>
-            <span
-              className={`rounded-full px-2 py-0.5 text-sm font-medium ${STATUS_CLASSES[request.status]}`}
-            >
-              {STATUS_LABELS[request.status]}
-            </span>
+            <StatusBadge status={request.status} />
           </div>
           {request.bookingStart && (
             <p className="text-sm text-slate-600">

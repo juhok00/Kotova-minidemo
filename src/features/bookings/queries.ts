@@ -1,6 +1,7 @@
-import { TASKS, type Task } from '@/features/matching';
+import { TASKS, type Task, type TimeRange } from '@/features/matching';
 import { createSupabaseServerClient } from '@/shared/supabase/server';
 import { parseTstzRange } from '@/shared/supabase/ranges';
+import { timelineWindow, type TimelineItem, type TimelineRow } from './timeline';
 import type { BookingStatus, CustomerBooking, CustomerSite } from './types';
 
 // Every query runs as the logged-in user, so RLS limits a customer to their own rows.
@@ -68,4 +69,63 @@ export async function getCustomerBooking(id: string): Promise<CustomerBooking | 
     .maybeSingle();
   if (error) throw failed('booking', error.message);
   return data ? toCustomerBooking(data as BookingRow) : null;
+}
+
+type TimelineWorkerRow = {
+  id: string;
+  name: string;
+  shifts: {
+    booking_id: string;
+    during: unknown;
+    booking: { site: { name: string } | null } | null;
+  }[];
+  reserve_slots: { during: unknown }[];
+  absences: { during: unknown; reason: string }[];
+};
+
+function postgresRange(range: TimeRange): string {
+  return `[${range.start.toISOString()},${range.end.toISOString()})`;
+}
+
+/**
+ * Every cleaner with their active shifts, reserve slots and absences that touch the visible
+ * part of the given Helsinki day. Supervisor only (RLS hides all of it from customers).
+ */
+export async function getDayTimeline(day: Date): Promise<TimelineRow[]> {
+  const window = postgresRange(timelineWindow(day));
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('workers')
+    .select(
+      'id, name, shifts(booking_id, during, booking:bookings(site:sites(name))), ' +
+        'reserve_slots(during), absences(during, reason)',
+    )
+    .eq('shifts.status', 'active')
+    .overlaps('shifts.during', window)
+    .overlaps('reserve_slots.during', window)
+    .overlaps('absences.during', window)
+    .order('name');
+  if (error) throw failed('day timeline', error.message);
+
+  return (data as unknown as TimelineWorkerRow[]).map((row) => ({
+    workerId: row.id,
+    name: row.name,
+    items: [
+      ...row.shifts.map((shift): TimelineItem => ({
+        kind: 'shift',
+        range: parseTstzRange(String(shift.during)),
+        bookingId: shift.booking_id,
+        siteName: shift.booking?.site?.name ?? '',
+      })),
+      ...row.reserve_slots.map((slot): TimelineItem => ({
+        kind: 'reserve',
+        range: parseTstzRange(String(slot.during)),
+      })),
+      ...row.absences.map((absence): TimelineItem => ({
+        kind: 'absence',
+        range: parseTstzRange(String(absence.during)),
+        reason: absence.reason,
+      })),
+    ].sort((a, b) => a.range.start.getTime() - b.range.start.getTime()),
+  }));
 }

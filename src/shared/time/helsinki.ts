@@ -89,3 +89,37 @@ export function helsinkiDateTimeFromInput(dateInput: string, clock: string): Dat
   }
   return toPlainDate(local);
 }
+
+/**
+ * The Helsinki day named by a 'yyyy-MM-dd' URL value, as noon of that day (safely inside it on
+ * DST days), or `fallback` when the value is missing or not a real date.
+ */
+export function helsinkiDayFromParam(value: unknown, fallback: Date): Date {
+  if (typeof value !== 'string') return fallback;
+  return helsinkiDateTimeFromInput(value, '12:00') ?? fallback;
+}
+
+const MINUTE_MS = 60_000;
+
+/** Days, hours and minutes, for example '2 vrk 5 h', '17 h 30 min' or '45 min'. */
+function formatSpan(ms: number): string {
+  const totalMinutes = Math.floor(ms / MINUTE_MS);
+  const days = Math.floor(totalMinutes / (24 * 60));
+  const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) return hours > 0 ? `${days} vrk ${hours} h` : `${days} vrk`;
+  if (hours > 0) return minutes > 0 ? `${hours} h ${minutes} min` : `${hours} h`;
+  return `${minutes} min`;
+}
+
+/**
+ * How far away a start is, in Finnish: 'alkaa 17 h 30 min kuluttua', 'alkaa alle minuutin
+ * kuluttua' or, once started, 'alkoi 1 h 5 min sitten'.
+ */
+export function formatTimeUntil(target: Date, now: Date): string {
+  const diff = target.getTime() - now.getTime();
+  if (diff > 0) {
+    return diff < MINUTE_MS ? 'alkaa alle minuutin kuluttua' : `alkaa ${formatSpan(diff)} kuluttua`;
+  }
+  return -diff < MINUTE_MS ? 'alkoi juuri' : `alkoi ${formatSpan(-diff)} sitten`;
+}

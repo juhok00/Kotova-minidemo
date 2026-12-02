@@ -3,6 +3,24 @@
 Bugs noticed but not fixed in the current change. Add new entries at the top.
 When a bug is fixed, set its status to `Fixed (#NNN)` and keep the entry.
 
+## BUG-003: seeded short-notice scenarios go stale on the hosted demo
+- **Found:** 2026-12-02, during #005 (review)
+- **Where:** `seed_demo(now)` / `reset_demo()`, `/tyonjohto`
+- **Symptom:** scenarios 2 and 3 start a few hours after the last reset. If the hosted DB was reset long before evaluators log in, those bookings have started: the queue shows "Käynnissä" and the detail page has no "Valitse" buttons.
+- **Steps to reproduce:** 1. `npm run db:reset`. 2. Wait until the scenario 2 booking start has passed (or move the clock). 3. Open `/tyonjohto`.
+- **Expected:** evaluators see the four scenarios as designed: reset right before the evaluation and tell evaluators to press "Palauta demodata" first (plan 007 README/KUVAUS), or reseed on deploy.
+- **Severity:** medium
+- **Status:** Open
+
+## BUG-002: a move request whose requested start has passed can still be assigned
+- **Found:** 2026-12-02, during #005 (review)
+- **Where:** `src/features/assignment/rules.ts:63` (`assignBlockReason`), `assign_shift` in `supabase/migrations/20261202000003_functions.sql`
+- **Symptom:** only the booking's current start is checked. A move request to a time that has already passed still shows "Valitse", and `assign_shift` creates a shift in the past.
+- **Steps to reproduce:** 1. As a customer, request moving a cleaning to a time a few minutes ahead (earlier than the booking). 2. Wait until that time passes. 3. As the supervisor, open the request and click "Valitse".
+- **Expected:** the request is blocked ("Pyydetty aika on jo mennyt") in the page and in the RPC.
+- **Severity:** low (not reachable with the seeded scenarios)
+- **Status:** Open
+
 ## BUG-001: `npm run format` rewrites files outside the current change
 - **Found:** 2026-12-02, during #003 (implement)
 - **Where:** `package.json` `format` script; files on `main` not in Prettier style (`.claude/hooks/*.mjs`, `.claude/workflow.config.json`, `src/app/page.tsx`, `src/shared/supabase/client.ts`, `src/shared/supabase/server.ts`)

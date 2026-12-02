@@ -1,0 +1,90 @@
+import { z } from 'zod';
+import type { RequestDetail } from '@/features/change-requests';
+import type { RankingResult } from '@/features/matching';
+
+export function requestDetailPath(requestId: string): string {
+  return `/tyonjohto/pyynnot/${encodeURIComponent(requestId)}`;
+}
+
+/**
+ * Where a successful assignment lands: the request's own page with a confirmation. The previous
+ * cleaner's id travels along, because after the RPC the booking no longer says who it was.
+ */
+export function assignedPath(requestId: string, previousWorkerId: string | null): string {
+  const previous = previousWorkerId ? `&aiempi=${encodeURIComponent(previousWorkerId)}` : '';
+  return `${requestDetailPath(requestId)}?maaratty=1${previous}`;
+}
+
+/** Outcomes the assign action can report back to the detail page (`?virhe=<code>`). */
+export const ASSIGN_MESSAGES = {
+  conflict: 'Siivooja ehdittiin varata toiseen työhön. Ehdokkaat on päivitetty.',
+  not_eligible: 'Siivooja ei enää täytä kaikkia ehtoja. Ehdokkaat on päivitetty.',
+  request_not_open: 'Pyyntö on jo käsitelty.',
+  booking_not_open: 'Siivous on jo alkanut tai varaus on peruttu.',
+  not_found: 'Pyyntöä tai siivoojaa ei löytynyt.',
+  unknown: 'Määräys epäonnistui. Yritä uudelleen.',
+} as const;
+
+/** Finnish message for an assign outcome code (from the RPC or the action). */
+export function assignErrorMessage(code: string | null | undefined): string {
+  switch (code) {
+    case 'conflict':
+    case 'not_eligible':
+    case 'request_not_open':
+    case 'booking_not_open':
+      return ASSIGN_MESSAGES[code];
+    case 'request_not_found':
+    case 'worker_not_found':
+    case 'invalid':
+      return ASSIGN_MESSAGES.not_found;
+    default:
+      return ASSIGN_MESSAGES.unknown;
+  }
+}
+
+export const ASSIGN_BLOCK_REASONS = {
+  handled: 'Pyyntö on jo käsitelty',
+  awaitingCustomer: 'Odottaa asiakkaan valintaa',
+  started: 'Siivous on jo alkanut',
+  cancelled: 'Varaus on peruttu',
+} as const;
+
+/**
+ * Why the supervisor cannot assign a cleaner for this request now, or null when they can.
+ * Mirrors the checks in assign_shift; started bookings are a stretch goal, never assignable here.
+ */
+export function assignBlockReason(
+  detail: Pick<RequestDetail, 'status' | 'booking'>,
+  now: Date,
+): string | null {
+  if (detail.status === 'awaiting_customer') return ASSIGN_BLOCK_REASONS.awaitingCustomer;
+  if (detail.status !== 'new') return ASSIGN_BLOCK_REASONS.handled;
+  if (detail.booking.status === 'cancelled') return ASSIGN_BLOCK_REASONS.cancelled;
+  if (detail.booking.range.start.getTime() <= now.getTime()) return ASSIGN_BLOCK_REASONS.started;
+  return null;
+}
+
+const assignInputSchema = z.object({ requestId: z.uuid(), workerId: z.uuid() });
+
+/** Both ids as uuids, or null. The form only sends the worker id; the request id is bound. */
+export function parseAssignInput(
+  requestId: unknown,
+  workerId: unknown,
+): { requestId: string; workerId: string } | null {
+  const parsed = assignInputSchema.safeParse({ requestId, workerId });
+  return parsed.success ? parsed.data : null;
+}
+
+/** The server-side gate: only a cleaner who passes every hard constraint right now. */
+export function isEligibleWorker(ranking: RankingResult, workerId: string): boolean {
+  return ranking.eligible.some((candidate) => candidate.workerId === workerId);
+}
+
+/** The assign_shift RPC result: {"ok": true, ...} or {"ok": false, "error": <code>}. */
+export function parseAssignResult(data: unknown): { ok: true } | { ok: false; error: string } {
+  if (typeof data === 'object' && data !== null && 'ok' in data) {
+    if (data.ok === true) return { ok: true };
+    if ('error' in data && typeof data.error === 'string') return { ok: false, error: data.error };
+  }
+  return { ok: false, error: 'unknown' };
+}
