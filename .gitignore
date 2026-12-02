@@ -28,3 +28,7 @@ npm-debug.log*
 # Supabase CLI local state
 supabase/.temp/
 supabase/.branches/
+
+# Playwright
+test-results/
+playwright-report/

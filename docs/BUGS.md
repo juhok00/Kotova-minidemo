@@ -3,12 +3,22 @@
 Bugs noticed but not fixed in the current change. Add new entries at the top.
 When a bug is fixed, set its status to `Fixed (#NNN)` and keep the entry.
 
+## BUG-004: after the right access code the address bar stays at `/`
+- **Found:** 2026-12-02, during #007 (tests)
+- **Where:** `src/features/access/actions.ts` (`submitAccessCode` redirects to `/`), `src/proxy.ts`
+- **Symptom:** the login page is shown, but the browser URL is `http://.../` instead of `/kirjaudu`. The server action's redirect to `/` is followed by the proxy's redirect to `/kirjaudu` inside the action response, so the client never updates the URL.
+- **Steps to reproduce:** 1. Run with `DEMO_ACCESS_CODE` set. 2. Open `/`, enter the right code, press "Jatka". 3. Look at the address bar.
+- **Expected:** the URL is `/kirjaudu` (for example, redirect straight to `/kirjaudu` from the action).
+- **Severity:** low (cosmetic; the right page is shown and a reload works)
+- **Status:** Open
+
 ## BUG-003: seeded short-notice scenarios go stale on the hosted demo
 - **Found:** 2026-12-02, during #005 (review)
 - **Where:** `seed_demo(now)` / `reset_demo()`, `/tyonjohto`
 - **Symptom:** scenarios 2 and 3 start a few hours after the last reset. If the hosted DB was reset long before evaluators log in, those bookings have started: the queue shows "Käynnissä" and the detail page has no "Valitse" buttons.
 - **Steps to reproduce:** 1. `npm run db:reset`. 2. Wait until the scenario 2 booking start has passed (or move the clock). 3. Open `/tyonjohto`.
 - **Expected:** evaluators see the four scenarios as designed: reset right before the evaluation and tell evaluators to press "Palauta demodata" first (plan 007 README/KUVAUS), or reseed on deploy.
+- **Mitigation (#007):** the README tells evaluators to press "Palauta demodata" first, and the deploy ends with a reset. Still open as a known limitation.
 - **Severity:** medium
 - **Status:** Open
 

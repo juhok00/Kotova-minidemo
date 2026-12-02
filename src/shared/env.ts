@@ -33,3 +33,12 @@ export function getEnv(): Env {
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   });
 }
+
+/**
+ * The demo access code (server only, never NEXT_PUBLIC_). Null when not set or blank: the access
+ * gate is then off, so local development and tests work without it.
+ */
+export function getAccessCode(): string | null {
+  const code = process.env.DEMO_ACCESS_CODE?.trim();
+  return code ? code : null;
+}

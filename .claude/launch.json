@@ -4,8 +4,20 @@
     {
       "name": "next-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3000
+    },
+    {
+      "name": "next-start-gate",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "DEMO_ACCESS_CODE=testi-portti-koodi npx next start -p 3100"
+      ],
+      "port": 3100
     }
   ]
 }
