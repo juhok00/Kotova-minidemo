@@ -1,6 +1,6 @@
 # 004: Auth and customer view
 
-**Status:** Approved <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
+**Status:** Done <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/004-auth-customer-view
 
 ## Goal
@@ -335,3 +335,17 @@ Fix session (the implementing session, not the reviewer):
 - [nit] off-grid start time default: fixed. The time select now defaults to the nearest grid slot, clamped to 07.00 to 21.00 (11.15 gives 11.30; checked in the browser).
 - [nit] copied comment in `LoginForm.tsx`: fixed, it now describes the login form.
 - [nit] unknown role on `/kirjaudu` not signed out: fixed in `src/proxy.ts`, which now signs out every `unknown_role` session on any path. `resolveRoute` is unchanged.
+
+### Re-review (after the fix)
+Reviewed the full `git diff 4a7a5b8..HEAD` again, with focus on fix 7928ddf and tests 10ff490. Ran myself: lint clean, typecheck clean, `npm test` 15 files / 181 tests passed, `npm run build` succeeded. Re-ran two mutation checks on the fix: `parseScope` checking `DURATION_OPTIONS` instead of `durationOptionsFor(currentMinutes)` (2 off-grid tests failed), and `durationOptionsFor` returning only the grid (3 tests failed); file restored, `git diff --exit-code` clean, tests pass again.
+
+All four earlier findings are resolved:
+- should-fix (off-grid duration): `durationOptionsFor` offers the current length, the form defaults to it and marks it "(nykyinen)", `parseScope` accepts it and sends `null` when unchanged; another off-grid length is still rejected. Covered by 6 unit tests with recorded mutation checks.
+- nit (start time default): `timeOptionFor` picks the nearest grid slot, clamped to 07.00 to 21.00.
+- nit (LoginForm comment): reworded for the login form.
+- nit (unknown role on `/kirjaudu`): `src/proxy.ts` now signs out every `unknown_role` session; `resolveRoute` unchanged, so its tests still hold.
+Changelog has a Fixed entry for the duration and start-time default. No new bugs to log.
+
+- [nit] src/features/change-requests/components/ChangeRequestForm.tsx:973 and src/features/bookings/format.ts:719: an off-grid length is labelled "6 h 20 min" in the duration select but "kesto 6,3 h" in the booking box above it (`formatHours` rounds to 0,1 h), so the same booking shows two formats on one page. → Optional: use one formatter for both (for example let `formatDuration` print "6 h 20 min" for off-grid lengths).
+
+**Verdict: Approved**
