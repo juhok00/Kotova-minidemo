@@ -65,11 +65,13 @@ create policy change_requests_select on public.change_requests for select to aut
   using ((select public.is_supervisor()) or customer_id = (select public.my_customer_id()));
 
 -- A customer may request a change only on their own booking that is still scheduled and has
--- not started. customer_id is filled in by a before-insert trigger, which runs before this check.
+-- not started, and only to a future start time. customer_id is filled in by a before-insert
+-- trigger, which runs before this check.
 create policy change_requests_insert on public.change_requests for insert to authenticated
   with check (
     customer_id = (select public.my_customer_id())
     and status = 'new'
+    and (change_requests.requested_start is null or change_requests.requested_start > now())
     and exists (
       select 1
       from public.bookings b

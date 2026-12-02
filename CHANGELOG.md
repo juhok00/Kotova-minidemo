@@ -12,5 +12,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 ### Changed
 
 ### Fixed
+- A customer can no longer request moving a booking to a time in the past, and a change on a cancelled or already started booking can no longer be assigned (#002).
 
 ### Removed

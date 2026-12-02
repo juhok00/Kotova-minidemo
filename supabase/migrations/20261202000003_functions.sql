@@ -9,6 +9,8 @@
 -- Fills in what the client must not choose: the owning customer (from the booking) and the
 -- urgency at creation. Security definer so a request on someone else's booking still gets that
 -- booking's customer and is then rejected by the RLS insert check (which runs after this).
+-- An unknown booking leaves customer_id null, so RLS rejects it with the same 42501 as someone
+-- else's booking and a caller cannot probe which booking ids exist.
 create function public.change_requests_before_insert() returns trigger
 language plpgsql security definer
 set search_path = ''
@@ -24,7 +26,8 @@ begin
   where b.id = new.booking_id;
 
   if not found then
-    raise exception 'booking % not found', new.booking_id using errcode = '23503';
+    new.customer_id := null;
+    return new;
   end if;
 
   new.customer_id := v_customer_id;
@@ -75,7 +78,7 @@ create trigger change_requests_after_insert
 -- customer.
 --
 -- Returns {"ok": true, "shift_id": ...} or {"ok": false, "error": <code>} where code is
--- conflict | request_not_found | request_not_open | worker_not_found.
+-- conflict | request_not_found | request_not_open | worker_not_found | booking_not_open.
 create function public.assign_shift(
   p_request_id uuid,
   p_worker_id uuid,
@@ -110,6 +113,10 @@ begin
   end if;
 
   select * into v_booking from public.bookings where id = v_request.booking_id for update;
+  -- Work cannot be moved on a cancelled booking or one that has already started.
+  if v_booking.status <> 'scheduled' or lower(v_booking.during) <= now() then
+    return jsonb_build_object('ok', false, 'error', 'booking_not_open');
+  end if;
 
   v_start := coalesce(v_request.requested_start, lower(v_booking.during));
   v_minutes := coalesce(
@@ -337,8 +344,7 @@ declare
   v_t timestamptz := to_timestamp(ceil(extract(epoch from p_now) / 1800) * 1800);
   v_s2_start timestamptz := public.demo_working_start(v_t + interval '4 hours');
   v_s3_start timestamptz := public.demo_working_start(v_t + interval '5 hours');
-  v_s3_day date := (public.demo_working_start(v_t + interval '5 hours')
-    at time zone 'Europe/Helsinki')::date;
+  v_s3_day date := (v_s3_start at time zone 'Europe/Helsinki')::date;
   v_booking_id uuid;
   v_fill_day date;
 begin
