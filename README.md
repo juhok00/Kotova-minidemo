@@ -8,7 +8,7 @@ näkee parhaat vapaat siivoojat perusteluineen. Kaikki tiedot ovat keksittyjä.
 
 ## Julkaistu demo
 
-- Osoite: LIVE_URL_TÄYTETÄÄN_JULKAISUSSA
+- Osoite: https://siivousdemo.vercel.app
 - Pääsykoodi toimitetaan palautuksen mukana. Sitä ei ole tässä repossa.
 - Kirjaudu kirjautumissivun pikapainikkeilla:
 
