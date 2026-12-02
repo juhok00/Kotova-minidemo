@@ -180,10 +180,49 @@ request block, click a shift and land on its booking page) is welcome but option
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->
+Lighter process agreed with the user (deadline): unit tests for the pure functions only.
+- AC2 `weekDays`: a Wednesday gives Monday to Sunday of its ISO week, each a Helsinki midnight;
+  a Monday and a Sunday give the same week (Sunday belongs to the week before the next Monday).
+- AC2 `weekDays` DST: the spring week (Mon 23.3. - Sun 29.3.2026) and the autumn week
+  (Mon 19.10. - Sun 25.10.2026) give seven distinct days, each at Helsinki midnight.
+- AC2 `monthWeeks`: a month starting on Monday (June 2026) starts on its first day; a month
+  spanning six weeks (August 2026: Sat 1.8. to Mon 31.8.) gives six Mondays; a month ending on
+  Sunday has no extra week; all are Mondays a week apart.
+- AC7 `monthStart`/`monthParam`/`shiftMonth`: valid 'yyyy-MM' gives the first day at Helsinki
+  midnight; invalid values ('2026-13', 'abc', undefined) fall back to the fallback's month;
+  shift across the year edge (December to January and back); `monthParam` round-trips.
+- AC3 `layoutDay`: 8.00 - 10.30 gives top 1/15, height 2.5/15 at full width; an item crossing
+  07:00 or 22:00 is clipped; an item fully outside or on another day is dropped; two overlapping
+  items get half width in different lanes; three overlapping get a third each; touching items keep
+  full width; an item touching the end of an overlap is not squeezed into it; a reserve item
+  stays full width and comes first.
+- AC3 `layoutDay` DST: on the DST spring day the 8.00 - 10.30 item still gets the same placement.
+- AC7/AC5 `dayCounts`: shifts, requests (request + nofit) and noFit counted only for that day.
+- AC4/AC2 `isoWeekNumberInHelsinki`: 30.11.2026 is week 49; Sunday 23.55 Helsinki stays in
+  the same week while UTC is still Sunday; 1.1.2027 (Friday) is week 53 of 2026.
+- AC4 `isoWeekNumberInHelsinki` is tested in `shared/time/helsinki.test.ts`.
+- Optional E2E calendar step not written (deadline); the existing smoke test passes locally
+  (gate test skipped without `E2E_ACCESS_CODE`).
+- No real bugs found.
+- AC10 wording: no UI text under `src` contains "ohitus", "ohituksella", "ohitukset",
+  "ohitettavissa" or "reservi" (grep of string literals outside test files), and the
+  `poikkeukset` event filter (`eventFilterKey`) picks `override_assigned` (existing test).
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| layoutDay: two/three overlapping items | `widthPercent: 100 / lanes` → `100` | Yes (2 tests) | Yes |
+| layoutDay: touching the end of an overlap | flush on `start > clusterEnd` instead of `>=` | Yes (first try survived with the plain touching case; added this test) | Yes |
+| layoutDay: clips at 07:00 and 22:00 | dropped `Math.max` on the start | Yes | Yes |
+| layoutDay: drops items outside | `isOnDay` uses `end >= window.start` | Yes | Yes |
+| layoutDay: reserve full width and first | reserve items treated like shifts | Yes | Yes |
+| weekDays (3 tests) | week from `isoWeekRangeInHelsinki(day).end` | Yes (3 tests) | Yes |
+| monthWeeks (3 tests) | `.some` → `.every` | Yes (3 tests) | Yes |
+| monthWeeks: DST month | next Monday by `+ 7 * 24 h` instead of `addHelsinkiDays` | Yes | Yes |
+| dayCounts | requests count only `request`, not `nofit` | Yes | Yes |
+| isoWeekNumberInHelsinki: Helsinki day around midnight | week from the UTC date | Yes | Yes |
+| eventFilterKey: inherited keys (BUG-005) | `Object.hasOwn` → `value in EVENT_FILTERS` | Yes | Yes |
+| AC10 wording guard | added "ohitus" to a `SupervisorNav` label | Yes | Yes |
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
