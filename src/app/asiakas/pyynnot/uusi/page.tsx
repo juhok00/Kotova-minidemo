@@ -13,11 +13,16 @@ import { Banner } from '@/shared/ui';
 
 const MINUTE_MS = 60_000;
 
-/** 'H.mm' from the Finnish formatter as the 'HH:mm' value the time select uses. */
+/**
+ * The start-time option nearest to the booking's current start (for example 11.15 gives 11.30),
+ * kept inside the 07.00 to 21.00 grid, so the default never looks like an unrelated time.
+ */
 function timeOptionFor(start: Date): string {
-  const [hours, minutes] = formatHelsinkiClock(start).split('.');
-  const value = `${hours.padStart(2, '0')}:${minutes}`;
-  return START_TIME_OPTIONS.includes(value) ? value : START_TIME_OPTIONS[0];
+  const [hours, minutes] = formatHelsinkiClock(start).split('.').map(Number);
+  const first = 7 * 60;
+  const index = Math.round((hours * 60 + minutes - first) / 30);
+  const clamped = Math.min(Math.max(index, 0), START_TIME_OPTIONS.length - 1);
+  return START_TIME_OPTIONS[clamped];
 }
 
 function BackLink() {

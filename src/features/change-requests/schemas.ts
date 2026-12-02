@@ -15,6 +15,15 @@ export const DURATION_OPTIONS: readonly number[] = Array.from(
   (_, index) => (index + 1) * 30,
 );
 
+/**
+ * The durations the form offers for a booking: the grid, plus the booking's current length when
+ * it is off the grid (for example 6 h 20 min), so "keep the current length" is always possible.
+ */
+export function durationOptionsFor(currentMinutes: number): number[] {
+  if (DURATION_OPTIONS.includes(currentMinutes)) return [...DURATION_OPTIONS];
+  return [...DURATION_OPTIONS, currentMinutes].sort((a, b) => a - b);
+}
+
 export const NOTE_MAX_LENGTH = 1000;
 
 export const FORM_MESSAGES = {
@@ -91,8 +100,9 @@ function parseScope(
   taskValues: readonly string[],
   booking: BookingForForm,
 ): { minutes: number | null; tasks: Task[] | null } | { errors: ChangeRequestFieldErrors } {
+  const currentMinutes = (booking.range.end.getTime() - booking.range.start.getTime()) / MINUTE_MS;
   const minutes = Number(duration);
-  if (!/^\d+$/.test(duration) || !DURATION_OPTIONS.includes(minutes)) {
+  if (!/^\d+$/.test(duration) || !durationOptionsFor(currentMinutes).includes(minutes)) {
     return { errors: { duration: FORM_MESSAGES.duration } };
   }
   if (taskValues.some((value) => !isTask(value))) {
@@ -101,7 +111,6 @@ function parseScope(
   const tasks = normalizeTasks(taskValues.filter(isTask));
   if (tasks.length === 0) return { errors: { tasks: FORM_MESSAGES.noTasks } };
 
-  const currentMinutes = (booking.range.end.getTime() - booking.range.start.getTime()) / MINUTE_MS;
   const durationChanged = minutes !== currentMinutes;
   const tasksChanged = !sameTasks(tasks, booking.tasks);
   if (!durationChanged && !tasksChanged)

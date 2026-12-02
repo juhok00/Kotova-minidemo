@@ -6,7 +6,7 @@ import { TASK_LABELS, TASKS, type Task } from '@/features/matching';
 import { Banner, Button, buttonClasses } from '@/shared/ui';
 import { createChangeRequest, type CreateRequestState } from '../actions';
 import {
-  DURATION_OPTIONS,
+  durationOptionsFor,
   NOTE_MAX_LENGTH,
   START_TIME_OPTIONS,
   type ChangeRequestField,
@@ -34,8 +34,11 @@ function FieldError({ field, message }: { field: ChangeRequestField; message?: s
   );
 }
 
+/** '0,5 h', '4 h' on the grid; an off-grid length as '6 h 20 min'. */
 function durationLabel(minutes: number): string {
-  return `${String(minutes / 60).replace('.', ',')} h`;
+  if (minutes % 30 === 0) return `${String(minutes / 60).replace('.', ',')} h`;
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
 }
 
 /**
@@ -166,9 +169,10 @@ export function ChangeRequestForm({
               aria-describedby={describedBy('duration')}
               className={inputClasses}
             >
-              {DURATION_OPTIONS.map((minutes) => (
+              {durationOptionsFor(defaults.durationMinutes).map((minutes) => (
                 <option key={minutes} value={String(minutes)}>
                   {durationLabel(minutes)}
+                  {minutes === defaults.durationMinutes ? ' (nykyinen)' : ''}
                 </option>
               ))}
             </select>

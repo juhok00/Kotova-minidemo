@@ -303,6 +303,22 @@ Not unit tested (manual at checkpoint or in review, per the test plan): AC1, AC4
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
+Reviewed `git diff 4a7a5b8..HEAD` (impl 2d42a6d, tests a4905cc). Ran myself: lint clean, typecheck clean, `npm test` 15 files / 175 tests passed, `npm run build` succeeded. Re-ran two mutation checks (`rules.ts` `<=` to `<` in `requestBlockReason`; `routing.ts` `startsWith(base)`): both failed the expected test, files restored, `git diff --exit-code` clean. Proxy spot check against the running dev server (logged out): `/`, `/asiakas`, `/asiakas/pyynnot/uusi?varaus=x` all 307 to `/kirjaudu`, `/kirjaudu` 200. Plan conformance, RLS-only data access, role checks in pages and actions, Finnish texts, no dashes or emojis, changelog: all fine. Deviations are justified.
+
+- [should-fix] src/features/change-requests/components/ChangeRequestForm.tsx:59 and src/features/change-requests/schemas.ts:95: a booking whose length is not on the 30 min grid gets a duration default that matches no `<option>`. React then selects the first option (verified in `react-dom` `updateOptions`), so the form shows and submits "0,5 h". A customer who only changes tasks silently also requests a 30 min cleaning. The seed has such bookings for asiakas1 right now (`Ravintola Esimerkki Itä, keittiö`, 08:00, 380 min, filled by `demo_week_days`, so future ones appear on most weekdays). Even if the customer notices, the current length cannot be kept, because `parseScope` only accepts `DURATION_OPTIONS`. → Treat the booking's current duration as a valid "unchanged" value: add it as an extra option (labelled with `formatDuration`) when it is off the grid, and in `parseScope` accept `minutes === currentMinutes` before the grid check. Add a unit test for an off-grid booking where only tasks change (`requestedDurationMinutes` null).
+- [nit] src/app/asiakas/pyynnot/uusi/page.tsx:20: an off-grid start (seeded warehouse booking at 11.15 for asiakas2) defaults the time select to 07.00, which looks like the current time. → Default to the nearest grid slot, or show the current time above the form (it is already shown in the booking box, so this is minor).
+- [nit] src/features/auth/components/LoginForm.tsx:18: the comment is copied from the change request form and talks about "controlled selects" and "the customer's input"; the login form has no selects. → Reword it for the login form (keeps email and password after a failed login).
+- [nit] src/features/auth/routing.ts:31: a session with an unknown role on `/kirjaudu` itself is let through without being signed out (only other paths trigger `signOut` in the proxy). Harmless, since every other path signs it out. → Optional: also sign out there, or leave as is with a comment.
+
+Tests: every unit-testable AC (2, 3, 6, 7, 8, 9, 11, 13) is covered with the planned edge cases; manual ACs are listed as manual. No irrelevant or skipped tests. Missing: the off-grid duration case above.
+
+**Verdict: Changes requested**
 
 ## Fix log
 <!-- /fix: each finding and how it was resolved. -->
+
+Fix session (the implementing session, not the reviewer):
+- [should-fix] off-grid booking duration: fixed. New `durationOptionsFor(currentMinutes)` in `schemas.ts` (exported from the feature index) returns the 30 min grid plus the booking's current length when it is off the grid. The form lists those options, labels an off-grid length as e.g. "6 h 20 min" and marks the current one "(nykyinen)", so it is the default. `parseScope` accepts any value from `durationOptionsFor`, so the current length counts as unchanged and stays `null`. Checked in the browser on a temporary 380 min booking: the select defaulted to "6 h 20 min (nykyinen)", adding Ikkunanpesu saved `requested_duration_minutes` null and the new tasks (demo data reset afterwards). **Test still missing:** the reviewer asked for a unit test (off-grid booking, only tasks change, `requestedDurationMinutes` null, plus `durationOptionsFor`). This session implemented the code, so it must not write that test: run `/write-tests 004` in a new session.
+- [nit] off-grid start time default: fixed. The time select now defaults to the nearest grid slot, clamped to 07.00 to 21.00 (11.15 gives 11.30; checked in the browser).
+- [nit] copied comment in `LoginForm.tsx`: fixed, it now describes the login form.
+- [nit] unknown role on `/kirjaudu` not signed out: fixed in `src/proxy.ts`, which now signs out every `unknown_role` session on any path. `resolveRoute` is unchanged.

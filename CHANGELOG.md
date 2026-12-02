@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 ### Changed
 
 ### Fixed
+- The change request form no longer turns a booking whose length is off the half-hour grid (for example 6 h 20 min) into a 30 min request; the current length is offered and kept. The default start time is now the nearest half hour to the booking's start (#004).
 - A customer can no longer request moving a booking to a time in the past, and a change on a cancelled or already started booking can no longer be assigned (#002).
 
 ### Removed

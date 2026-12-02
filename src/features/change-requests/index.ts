@@ -14,6 +14,7 @@ export {
 } from './rules';
 export {
   DURATION_OPTIONS,
+  durationOptionsFor,
   FORM_MESSAGES,
   NOTE_MAX_LENGTH,
   START_TIME_OPTIONS,

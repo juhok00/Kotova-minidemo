@@ -15,9 +15,8 @@ export function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  // React resets a form after an action passed to `action`, which would put the controlled
-  // selects back to their first option while the state still shows the old values. Submitting
-  // through a transition keeps the customer's input in place after a server error.
+  // React resets a form after an action passed to `action`, which would empty the fields after a
+  // failed login. Submitting through a transition keeps the email and password in place.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
