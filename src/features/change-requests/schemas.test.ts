@@ -13,6 +13,7 @@ const NOW = new Date('2026-12-02T10:00:00Z');
 const BOOKING = {
   range: { start: new Date('2026-12-08T07:00:00Z'), end: new Date('2026-12-08T10:00:00Z') },
   tasks: ['perussiivous', 'keittiosiivous'] as Task[],
+  siteKind: 'toimitila' as const,
 };
 
 type Fields = Record<string, string | string[]>;
@@ -192,6 +193,7 @@ describe('parseChangeRequestForm: scope', () => {
 const OFF_GRID_BOOKING = {
   range: { start: new Date('2026-12-10T06:00:00Z'), end: new Date('2026-12-10T12:20:00Z') },
   tasks: ['perussiivous', 'keittiosiivous'] as Task[],
+  siteKind: 'toimitila' as const,
 };
 
 const offGridScope = (duration: string, tasks: string[]) =>

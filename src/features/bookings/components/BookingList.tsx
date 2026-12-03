@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { serviceLabel } from '@/features/matching';
 import { formatBookingTime, formatTasks } from '../format';
 import type { CustomerBooking } from '../types';
 
@@ -20,6 +21,9 @@ export function BookingList({ items }: { items: readonly BookingListItem[] }) {
         >
           <div>
             <p className="font-medium">{booking.siteName}</p>
+            <p className="text-sm text-slate-700">
+              {serviceLabel(booking.service, booking.schedule)}
+            </p>
             <p className="text-sm">{formatBookingTime(booking.range)}</p>
             <p className="text-sm text-slate-600">{formatTasks(booking.tasks)}</p>
             <p className="text-sm text-green-800">Siivooja vahvistettu</p>

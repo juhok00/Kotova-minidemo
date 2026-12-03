@@ -1,4 +1,5 @@
--- Plan 008 AC10: the seed has 10 cleaners including the zero-hour cleaner Oona Rinne.
+-- Plan 008 AC10: the seed has the zero-hour cleaner Oona Rinne (13 cleaners since plan 011, which
+-- added three home cleaners).
 -- Checked for a winter reset time and for the Friday before the spring DST change, so that the
 -- reserve slot on D+5 is in Helsinki local time on both sides of the change.
 begin;
@@ -13,8 +14,8 @@ declare
 begin
   perform public.seed_demo(p_now);
 
-  return next is((select count(*) from public.workers), 10::bigint,
-    p_label || ': the seed has 10 cleaners');
+  return next is((select count(*) from public.workers), 13::bigint,
+    p_label || ': the seed has 13 cleaners');
   return next results_eq(
     format($q$select name, contract_minutes_per_week, skills, qualifications
               from public.workers where id = %L$q$, v_oona),

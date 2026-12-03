@@ -22,14 +22,35 @@ export {
   scoreParts,
   type ScoreWeights,
 } from './scoring';
-export { SKILL_LABELS, TASK_LABELS, TASK_SKILLS, requiredSkillsForTasks } from './tasks';
-export { QUALIFICATIONS, SKILLS, TASKS } from './types';
+export {
+  RECURRENCE_LABELS,
+  SERVICE_LABELS,
+  parseSchedule,
+  parseService,
+  parseSiteKind,
+  regularScheduleText,
+  serviceLabel,
+  type RegularSchedule,
+} from './services';
+export {
+  PERUSSIIVOUS_INCLUDES,
+  SKILL_LABELS,
+  TASK_LABELS,
+  TASK_SKILLS,
+  TASKS_BY_SITE_KIND,
+  requiredSkillsForTasks,
+  tasksForSiteKind,
+} from './tasks';
+export { QUALIFICATIONS, RECURRENCES, SERVICES, SITE_KINDS, SKILLS, TASKS } from './types';
 export type {
   AlternativeSlot,
   MatchRequest,
   NearMatch,
   Qualification,
   RankedCandidate,
+  Recurrence,
+  Service,
+  SiteKind,
   RankingResult,
   ScorePart,
   ScorePartKey,

@@ -30,9 +30,10 @@ grant execute on function pg_temp.visible_rows(text) to anon, authenticated;
 select ok(
   (select bool_and(n > 0) from (
      select customer_id, tbl, count(*) as n from owner_map group by customer_id, tbl) x)
-  and (select count(distinct customer_id) from owner_map) = 2
+  -- 2 business customers and 8 households since plan 011.
+  and (select count(distinct customer_id) from owner_map) = 10
   and (select bool_and(n > 0) from true_counts),
-  'fixture: the seed has rows for both customers in every customer table and rows in every table'
+  'fixture: the seed has rows for every customer it owns and rows in every table'
 );
 
 -- AC3: anon has no access at all.

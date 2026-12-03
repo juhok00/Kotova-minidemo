@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { z } from 'zod';
 import { AppHeader, requireRole } from '@/features/auth';
 import { formatBookingTime, formatTasks, getCustomerBooking } from '@/features/bookings';
+import { serviceLabel } from '@/features/matching';
 import {
   ChangeRequestForm,
   hasOpenRequest,
@@ -59,6 +60,9 @@ export default async function NewChangeRequestPage({
           <>
             <section className="rounded-md border border-slate-200 bg-white p-4">
               <h2 className="font-medium">{booking.siteName}</h2>
+              <p className="text-sm text-slate-700">
+                {serviceLabel(booking.service, booking.schedule)}
+              </p>
               <p className="text-sm">{formatBookingTime(booking.range)}</p>
               <p className="text-sm text-slate-600">{formatTasks(booking.tasks)}</p>
             </section>
@@ -76,6 +80,7 @@ export default async function NewChangeRequestPage({
                   durationMinutes:
                     (booking.range.end.getTime() - booking.range.start.getTime()) / MINUTE_MS,
                   tasks: booking.tasks,
+                  siteKind: booking.siteKind,
                 }}
               />
             )}

@@ -1,7 +1,15 @@
-// Fixed vocabularies. They must stay identical to the database lists in
-// allowed_skills(), allowed_qualifications() and allowed_tasks() (migration 20261202000001):
-// a change to one needs the same change in the other.
-export const SKILLS = ['perus', 'ikkunat', 'lattiat', 'keittio', 'desinfiointi'] as const;
+// Fixed vocabularies. They must stay identical to the database lists in allowed_skills(),
+// allowed_qualifications(), allowed_tasks(), allowed_services() and allowed_recurrences()
+// (migrations 20261202000001 and 20261203000001): a change to one needs the same change in the
+// other. New values are appended, so the existing order never changes.
+export const SKILLS = [
+  'perus',
+  'ikkunat',
+  'lattiat',
+  'keittio',
+  'desinfiointi',
+  'kosteat_tilat',
+] as const;
 export const QUALIFICATIONS = [
   'hygieniapassi',
   'turvallisuusselvitys',
@@ -14,11 +22,27 @@ export const TASKS = [
   'lattianhoito',
   'keittiosiivous',
   'tehodesinfiointi',
+  'kylpyhuone_sauna',
+  'uuni_jaakaappi',
+  'kaappien_sisapinnat',
 ] as const;
+export const SERVICES = [
+  'kotisiivous',
+  'kertasiivous',
+  'muuttosiivous',
+  'ikkunanpesu',
+  'toimitilasiivous',
+] as const;
+export const RECURRENCES = ['weekly', 'biweekly', 'every_4_weeks'] as const;
+/** A home (koti) or a business site (toimitila). */
+export const SITE_KINDS = ['koti', 'toimitila'] as const;
 
 export type Skill = (typeof SKILLS)[number];
 export type Qualification = (typeof QUALIFICATIONS)[number];
 export type Task = (typeof TASKS)[number];
+export type Service = (typeof SERVICES)[number];
+export type Recurrence = (typeof RECURRENCES)[number];
+export type SiteKind = (typeof SITE_KINDS)[number];
 
 /** Half-open range [start, end), the same as the database tstzrange default. */
 export type TimeRange = { start: Date; end: Date };

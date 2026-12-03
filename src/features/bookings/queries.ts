@@ -1,5 +1,15 @@
 import { z } from 'zod';
-import { TASKS, type Task, type TimeRange } from '@/features/matching';
+import {
+  parseSchedule,
+  parseService,
+  parseSiteKind,
+  TASKS,
+  type RegularSchedule,
+  type Service,
+  type SiteKind,
+  type Task,
+  type TimeRange,
+} from '@/features/matching';
 import { createSupabaseServerClient } from '@/shared/supabase/server';
 import { parseTstzRange } from '@/shared/supabase/ranges';
 import { timelineWindow, type TimelineItem, type TimelineRow } from './timeline';
@@ -7,24 +17,30 @@ import type { BookingStatus, CustomerBooking, CustomerSite } from './types';
 
 // Every query runs as the logged-in user, so RLS limits a customer to their own rows.
 
-const BOOKING_COLUMNS = 'id, during, tasks, status, site:sites(name)';
+const BOOKING_COLUMNS = 'id, during, tasks, status, service, site:sites(name, kind)';
 
 type BookingRow = {
   id: string;
   during: unknown;
   tasks: string[];
   status: string;
-  site: { name: string } | null;
+  service: string;
+  site: { name: string; kind: string } | null;
 };
 
 function isTask(value: string): value is Task {
   return (TASKS as readonly string[]).includes(value);
 }
 
-function toCustomerBooking(row: BookingRow): CustomerBooking {
+type ScheduleRow = { recurrence: string; iso_weekday: number; start_local: string };
+
+function toCustomerBooking(row: BookingRow, schedule: RegularSchedule | null): CustomerBooking {
   return {
     id: row.id,
     siteName: row.site?.name ?? '',
+    siteKind: parseSiteKind(row.site?.kind),
+    service: parseService(row.service),
+    schedule,
     range: parseTstzRange(String(row.during)),
     tasks: row.tasks.filter(isTask),
     status: row.status as BookingStatus,
@@ -50,26 +66,44 @@ export async function getCustomerSites(): Promise<CustomerSite[]> {
   return data;
 }
 
+/**
+ * The schedules of the customer's regular-visit bookings, by booking id. Customers cannot read
+ * regular_visits (the row names the cleaner), so this goes through my_booking_recurrences().
+ */
+async function getMySchedules(): Promise<Map<string, RegularSchedule>> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('my_booking_recurrences');
+  if (error) throw failed('regular visits', error.message);
+  const schedules = new Map<string, RegularSchedule>();
+  for (const row of data) {
+    const schedule = parseSchedule(row);
+    if (schedule) schedules.set(row.booking_id, schedule);
+  }
+  return schedules;
+}
+
 /** All bookings visible to the user, sorted by start. */
 export async function getCustomerBookings(): Promise<CustomerBooking[]> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.from('bookings').select(BOOKING_COLUMNS);
+  const [{ data, error }, schedules] = await Promise.all([
+    supabase.from('bookings').select(BOOKING_COLUMNS),
+    getMySchedules(),
+  ]);
   if (error) throw failed('bookings', error.message);
   return (data as BookingRow[])
-    .map(toCustomerBooking)
+    .map((row) => toCustomerBooking(row, schedules.get(row.id) ?? null))
     .sort((a, b) => a.range.start.getTime() - b.range.start.getTime());
 }
 
 /** One booking, or null when it does not exist or belongs to someone else (RLS hides it). */
 export async function getCustomerBooking(id: string): Promise<CustomerBooking | null> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from('bookings')
-    .select(BOOKING_COLUMNS)
-    .eq('id', id)
-    .maybeSingle();
+  const [{ data, error }, schedules] = await Promise.all([
+    supabase.from('bookings').select(BOOKING_COLUMNS).eq('id', id).maybeSingle(),
+    getMySchedules(),
+  ]);
   if (error) throw failed('booking', error.message);
-  return data ? toCustomerBooking(data as BookingRow) : null;
+  return data ? toCustomerBooking(data as BookingRow, schedules.get(id) ?? null) : null;
 }
 
 type TimelineWorkerRow = {
@@ -143,9 +177,14 @@ export type BookingDetail = {
   range: TimeRange;
   tasks: Task[];
   status: BookingStatus;
+  service: Service;
+  schedule: RegularSchedule | null;
   site: {
     id: string;
     name: string;
+    kind: SiteKind;
+    /** A short description of a business site, for example "Toimisto"; display only. */
+    siteType: string | null;
     address: string;
     area: string;
     requiredQualifications: string[];
@@ -160,9 +199,13 @@ type BookingDetailRow = {
   during: unknown;
   tasks: string[];
   status: string;
+  service: string;
+  regular_visit: ScheduleRow | null;
   site: {
     id: string;
     name: string;
+    kind: string;
+    site_type: string | null;
     address: string;
     area: string;
     required_qualifications: string[];
@@ -179,8 +222,10 @@ export async function getBookingDetail(id: string): Promise<BookingDetail | null
   const { data, error } = await supabase
     .from('bookings')
     .select(
-      'id, during, tasks, status, ' +
-        'site:sites(id, name, address, area, required_qualifications, customer:customers(name)), ' +
+      'id, during, tasks, status, service, ' +
+        'regular_visit:regular_visits(recurrence, iso_weekday, start_local), ' +
+        'site:sites(id, name, kind, site_type, address, area, required_qualifications, ' +
+        'customer:customers(name)), ' +
         'shifts(status, worker:workers(id, name)), ' +
         'change_requests(id, status, kind, created_at)',
     )
@@ -195,9 +240,13 @@ export async function getBookingDetail(id: string): Promise<BookingDetail | null
     range: parseTstzRange(String(row.during)),
     tasks: row.tasks.filter(isTask),
     status: row.status as BookingStatus,
+    service: parseService(row.service),
+    schedule: parseSchedule(row.regular_visit),
     site: {
       id: site.id,
       name: site.name,
+      kind: parseSiteKind(site.kind),
+      siteType: site.site_type,
       address: site.address,
       area: site.area,
       requiredQualifications: site.required_qualifications,

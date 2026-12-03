@@ -16,6 +16,9 @@ function booking(
   return {
     id,
     siteName: 'Kohde',
+    siteKind: 'toimitila',
+    service: 'toimitilasiivous',
+    schedule: null,
     range: { start, end: new Date(start.getTime() + hours * HOUR) },
     tasks: ['perussiivous'],
     status,

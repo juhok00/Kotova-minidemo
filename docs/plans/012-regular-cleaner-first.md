@@ -1,7 +1,16 @@
-# 011: Regular visits (vakiokäynti) and the regular cleaner first
+# 012: The regular cleaner first
 
 **Status:** Draft <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
-**Branch:** feature/011-regular-visits
+**Branch:** feature/012-regular-cleaner-first
+
+> **To be rewritten when picked up (2026-12-03).** Plan 011 (`011-home-cleaning.md`) now
+> delivers the data side of this draft: the `regular_visits` table, the generator, the seed with
+> household regular visits, recurrence labels and the "vakiokäynti" display, with recurrence
+> "every 4 weeks" instead of "first weekday of the month". What stays for this plan: the
+> ordering rule (an eligible regular cleaner first, with the "Vakiosiivooja (...)" line; first
+> among near-matches otherwise), the regular cleaner shown on the booking and request pages and
+> in Siivoojat. (Showing the customer the weekday and time also moved to 011.) The
+> sections below are the earlier draft, kept for reference.
 
 ## Goal
 Regular customers have recurring visits (viikoittain, joka toinen viikko, kuukausittain) with a
