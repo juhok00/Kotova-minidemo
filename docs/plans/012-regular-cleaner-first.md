@@ -1,6 +1,6 @@
 # 012: The regular cleaner first
 
-**Status:** Draft <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
+**Status:** Approved <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/012-regular-cleaner-first
 
 ## Goal
