@@ -18,9 +18,10 @@ näkee parhaat vapaat siivoojat perusteluineen. Kaikki tiedot ovat keksittyjä.
 | Asiakas 1 | asiakas1@siivousdemo.test | demo-asiakas1 |
 | Asiakas 2 | asiakas2@siivousdemo.test | demo-asiakas2 |
 
-- **Paina ensin "Palauta demodata"** (työvuorosuunnittelijan etusivulla). Kiireelliset
-  esimerkkitilanteet rakennetaan palautushetken ympärille, joten ne ovat ajan tasalla vasta
-  palautuksen jälkeen.
+- Kiireelliset esimerkkitilanteet rakennetaan palautushetken ympärille. Jos ne ovat
+  vanhentuneet (käsittelemätön pyyntö, jonka siivous on jo alkanut), demodata palautetaan
+  automaattisesti kirjautumisen yhteydessä. "Palauta demodata" (työvuorosuunnittelijan
+  sivupalkissa) palauttaa sen milloin tahansa.
 - Kaikki tiedot ovat keksittyjä. Kuka tahansa pääsykoodin saanut voi muuttaa demodataa, ja
   "Palauta demodata" palauttaa sen.
 

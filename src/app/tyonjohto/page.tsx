@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireRole } from '@/features/auth';
+import { AUTO_RESET_NOTICE, AUTO_RESET_PARAM, requireRole } from '@/features/auth';
 import { formatHelsinkiDate } from '@/features/bookings';
 import { getDashboard, QueueTable, SummaryCards, TodayTable } from '@/features/supervisor';
 import { addHelsinkiDays, helsinkiDateInput, helsinkiDayFromParam } from '@/shared/time';
@@ -11,7 +11,8 @@ function dayHref(day: Date): string {
 
 export default async function SupervisorPage({ searchParams }: PageProps<'/tyonjohto'>) {
   await requireRole('supervisor');
-  const { palautettu, virhe, paiva } = await searchParams;
+  const params = await searchParams;
+  const { palautettu, virhe, paiva } = params;
   const now = new Date();
   const day = helsinkiDayFromParam(paiva, now);
   const isToday = helsinkiDateInput(day) === helsinkiDateInput(now);
@@ -23,9 +24,10 @@ export default async function SupervisorPage({ searchParams }: PageProps<'/tyonj
     <>
       <h1 className="text-2xl font-semibold">Jono</h1>
       {palautettu === '1' && <Banner tone="success">Demodata palautettu.</Banner>}
+      {params[AUTO_RESET_PARAM] === '1' && <Banner tone="info">{AUTO_RESET_NOTICE}</Banner>}
       {virhe === 'palautus' && <Banner tone="error">Demodatan palautus epäonnistui.</Banner>}
       <SummaryCards summary={dashboard.summary} />
-      <section aria-labelledby="queue-heading" className="flex flex-col gap-3">
+      <section data-tour="queue" aria-labelledby="queue-heading" className="flex flex-col gap-3">
         <h2 id="queue-heading" className="text-lg font-semibold">
           Avoimet muutospyynnöt
         </h2>

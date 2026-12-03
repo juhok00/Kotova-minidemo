@@ -14,6 +14,11 @@ function SlotCheckboxes({ slots, showWorker }: { slots: SlotOption[]; showWorker
             <span>
               {slotText(slot)}
               {showWorker && <span className="text-slate-600"> · {slot.workerName}</span>}
+              {slot.sameArea && (
+                <span className="ml-2 rounded bg-green-50 px-1.5 py-0.5 text-xs font-medium text-green-800">
+                  Samalla alueella
+                </span>
+              )}
             </span>
           </label>
         </li>

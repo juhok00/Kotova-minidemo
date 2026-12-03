@@ -58,7 +58,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/tyonjoh
   // On wide screens the page is exactly one window high (the layout's main has py-8 = 4rem), so
   // the month never scrolls the page; the open week scrolls inside itself when space runs out.
   return (
-    <div className="flex flex-col gap-4 md:h-[calc(100dvh-4rem)]">
+    <div data-tour="calendar" className="flex flex-col gap-4 md:h-[calc(100dvh-4rem)]">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">
           Kalenteri: {MONTHS[monthNumber - 1]} {year}

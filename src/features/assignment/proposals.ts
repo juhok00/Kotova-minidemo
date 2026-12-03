@@ -2,8 +2,10 @@ import {
   findAlternativeSlots,
   findWorkerSlots,
   type MatchRequest,
+  type TimeRange,
   type WorkerData,
 } from '@/features/matching';
+import { helsinkiDateInput } from '@/shared/time';
 
 /** One time the supervisor can offer, with the cleaner it was computed for. */
 export type SlotOption = {
@@ -13,15 +15,44 @@ export type SlotOption = {
   workerName: string;
   /** True when the cleaner is the site's regular cleaner and the slot comes from their list. */
   isRegular: boolean;
+  /**
+   * True when the regular cleaner already has another visit in the same area that day, ending
+   * or starting within SAME_AREA_GAP_MINUTES of this slot: no extra travel (backlog point 5).
+   */
+  sameArea?: boolean;
 };
 
 export type ProposalOptions = { regular: SlotOption[]; others: SlotOption[] };
 
 export const MAX_PROPOSED_SLOTS = 3;
+export const SAME_AREA_GAP_MINUTES = 60;
+
+const MINUTE_MS = 60_000;
+
+/**
+ * True when the worker has another active shift in the request site's area on the same Helsinki
+ * day that ends 0 to 60 min before the slot starts, or starts 0 to 60 min after it ends.
+ */
+export function isNextToSameAreaShift(
+  slot: TimeRange,
+  worker: Pick<WorkerData, 'shifts'>,
+  request: Pick<MatchRequest, 'bookingId' | 'site'>,
+): boolean {
+  const day = helsinkiDateInput(slot.start);
+  const maxGap = SAME_AREA_GAP_MINUTES * MINUTE_MS;
+  return worker.shifts.some((shift) => {
+    if (shift.bookingId === request.bookingId || shift.area !== request.site.area) return false;
+    if (helsinkiDateInput(shift.range.start) !== day) return false;
+    const before = slot.start.getTime() - shift.range.end.getTime();
+    const after = shift.range.start.getTime() - slot.end.getTime();
+    return (before >= 0 && before <= maxGap) || (after >= 0 && after <= maxGap);
+  });
+}
 
 /**
  * The two lists on the request page: the regular cleaner's nearest free times (empty with no
- * regular cleaner), then the general alternatives without the starts already in the first list.
+ * regular cleaner; times next to their other visit in the same area first), then the general
+ * alternatives without the starts already in the first list.
  */
 export function proposalOptions(
   request: MatchRequest,
@@ -38,7 +69,14 @@ export function proposalOptions(
     });
 
   const regularId = request.regularCleaner?.workerId ?? null;
-  const regular = regularId ? findWorkerSlots(request, workers, regularId).map(option(true)) : [];
+  const regularWorker = workers.find((worker) => worker.id === regularId);
+  const regular = regularWorker
+    ? findWorkerSlots(request, workers, regularWorker.id)
+        .map(option(true))
+        .map((slot) => ({ ...slot, sameArea: isNextToSameAreaShift(slot, regularWorker, request) }))
+        // Stable sort: same-area times move up, each group keeps the nearest-first order.
+        .sort((a, b) => Number(b.sameArea) - Number(a.sameArea))
+    : [];
   const taken = new Set(regular.map((slot) => slot.start.getTime()));
   const others = findAlternativeSlots(request, workers)
     .filter((slot) => !taken.has(slot.start.getTime()))

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AppHeader, requireRole } from '@/features/auth';
+import { AppHeader, AUTO_RESET_NOTICE, AUTO_RESET_PARAM, requireRole } from '@/features/auth';
 import {
   BookingList,
   getCustomerBookings,
@@ -19,7 +19,8 @@ import { Banner } from '@/shared/ui';
 
 export default async function CustomerPage({ searchParams }: PageProps<'/asiakas'>) {
   const user = await requireRole('customer');
-  const { luotu, valittu, palautettu, virhe } = await searchParams;
+  const params = await searchParams;
+  const { luotu, valittu, palautettu, virhe } = params;
   const [customerName, sites, bookings, requests] = await Promise.all([
     getCustomerName(),
     getCustomerSites(),
@@ -40,6 +41,7 @@ export default async function CustomerPage({ searchParams }: PageProps<'/asiakas
       ) : (
         <Link
           href={`/asiakas/pyynnot/uusi?varaus=${booking.id}`}
+          data-tour="request-change"
           className="font-medium text-sky-800 underline"
         >
           Pyydä muutosta
@@ -55,6 +57,7 @@ export default async function CustomerPage({ searchParams }: PageProps<'/asiakas
         <h1 className="text-2xl font-semibold">{customerName ?? 'Asiakas'}</h1>
         {luotu === '1' && <Banner tone="success">Muutospyyntö lähetetty.</Banner>}
         {valittu === '1' && <Banner tone="success">Uusi aika vahvistettu.</Banner>}
+        {params[AUTO_RESET_PARAM] === '1' && <Banner tone="info">{AUTO_RESET_NOTICE}</Banner>}
         {palautettu === '1' && (
           <Banner tone="info">Pyyntö palautettu työnjohdolle. Saat uudet ehdotukset.</Banner>
         )}
@@ -74,7 +77,7 @@ export default async function CustomerPage({ searchParams }: PageProps<'/asiakas
           <ChangeRequestList requests={requests} />
         </section>
 
-        <section aria-labelledby="sites-heading" className="flex flex-col gap-3">
+        <section data-tour="sites" aria-labelledby="sites-heading" className="flex flex-col gap-3">
           <h2 id="sites-heading" className="text-lg font-semibold">
             Kohteet
           </h2>

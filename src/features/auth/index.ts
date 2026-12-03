@@ -5,7 +5,14 @@ export { AppHeader } from './components/AppHeader';
 export { LoginForm } from './components/LoginForm';
 export { getCurrentUser, requireRole, type CurrentUser } from './current-user';
 export { DEMO_USERS } from './demo-users';
-export { ROLE_HOME, ROLES, roleFromClaims, type Role } from './roles';
+export {
+  AUTO_RESET_NOTICE,
+  AUTO_RESET_PARAM,
+  ROLE_HOME,
+  ROLES,
+  roleFromClaims,
+  type Role,
+} from './roles';
 export {
   LOGIN_PATH,
   ROLE_ERROR_PATH,

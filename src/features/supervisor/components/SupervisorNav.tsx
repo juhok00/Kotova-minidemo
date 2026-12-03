@@ -34,6 +34,7 @@ export function SupervisorNav({ openCount }: { openCount: number }) {
             <Link
               href={link.href}
               aria-current={active ? 'page' : undefined}
+              data-tour={link.href === '/tyonjohto/kalenteri' ? 'nav-calendar' : undefined}
               className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-sky-400 ${
                 active
                   ? 'bg-sky-700 text-white'

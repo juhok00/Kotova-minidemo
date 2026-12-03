@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { requireRole, signOut } from '@/features/auth';
 import { countOpenRequests } from '@/features/change-requests';
 import { ResetDemoButton } from '@/features/demo';
+import { GuideLinks } from '@/features/guide';
 import {
   SIDEBAR_COOKIE,
   SupervisorNav,
@@ -23,6 +24,7 @@ export default async function SupervisorLayout({ children }: LayoutProps<'/tyonj
             <SupervisorNav openCount={openCount} />
           </nav>
           <div className="flex flex-col gap-1 border-t border-slate-800 pt-4 md:mt-auto">
+            <GuideLinks appearance="menu" />
             <ResetDemoButton appearance="menu" />
             <form action={signOut}>
               <button

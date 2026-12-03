@@ -33,7 +33,7 @@ export function ResetDemoButton({ appearance = 'button' }: { appearance?: 'butto
     if (!window.confirm(RESET_CONFIRM_TEXT)) event.preventDefault();
   }
   return (
-    <form action={resetDemo} onSubmit={confirmReset}>
+    <form action={resetDemo} onSubmit={confirmReset} data-tour="reset-demo">
       <SubmitButton appearance={appearance} />
     </form>
   );

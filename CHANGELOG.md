@@ -6,6 +6,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 ## [Unreleased]
 
 ### Added
+- Project introduction popup ("Tietoa projektista"): opens once per browser session on the login page and can be reopened from the supervisor menu, the customer header and the login page (#014).
+- Guided demo ("Opastettu kierros"): a short tour for the supervisor (Palauta demodata, queue, ranking, exceptions, Kalenteri) and for the customer (Kohteet, muutospyyntö), started from the popup or the menu (#014).
+- When proposing times, the regular cleaner's times right next to their other visit in the same area that day come first, marked "Samalla alueella" (#014).
 - Project scaffold: Next.js 16 app with a Finnish home page that shows whether the database connection works, local Supabase setup with sign-ups disabled, and lint, typecheck, test and format scripts (#001).
 - Database for the demo: tables for customers, sites, cleaners, availability, reserve slots, absences, bookings, shifts, change requests and an audit log; row level security so customers see only their own data and never cleaner data; double-booking protection; the `assign_shift` and `reset_demo` database functions; three demo users and seeded demo data with four scenarios built relative to the current time; `npm run db:types` for generated database types; research notes on site qualifications in `docs/qualifications.md` (#002).
 - Matching logic for change requests: live urgency (advance, short notice, in progress) and queue order, hard constraints (availability or reserve, absences, overlapping shifts, 30 min travel buffer between areas, skills, site qualifications, contract hours and the 48 h weekly cap), urgency-dependent scoring, Finnish explanations for every cleaner, near-matches with whether a supervisor may override them, and the 3 nearest alternative slots when nobody fits; Helsinki time helpers (#003).
@@ -27,6 +30,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 - The supervisor can change a regular visit's cleaner from a date on ("Vaihda vakiosiivooja" on the booking page): future visits the new cleaner can take move to them, the others keep their cleaner and are listed with the reason; if the new cleaner fits none of them, the change is refused and nothing changes; Tapahtumat shows the change and has a "Vakiosiivoojat" filter (#013).
 
 ### Changed
+- The customer's change form has "Takaisin" at the top left instead of "Peruuta"; with unsaved input it asks first (#014).
 - Opening a booking from Siivoojat or a request from Tapahtumat and pressing back returns to that page ("Takaisin siivoojiin", "Takaisin tapahtumiin", keeping the event filter) instead of the queue.
 - One calendar: the month view (formerly "Testikalenteri") is now "Kalenteri" at `/tyonjohto/kalenteri` and the separate week page is gone; old Testikalenteri links redirect. It has the cleaner filter and fits the window on wide screens without page scrolling: with a day open the other weeks shrink to one line and the open week takes the rest, scrolling inside itself when the space is small (#010).
 - Opening a booking or request from Kalenteri and pressing "Takaisin kalenteriin" returns to the same month, open day and cleaner filter, also after assigning or rejecting; other entry points still show "Takaisin jonoon" (#010).
@@ -38,6 +42,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 - The supervisor role is shown as "Työvuorosuunnittelija" in the UI (#006).
 
 ### Fixed
+- Logging in re-seeds the demo data when the seeded scenarios have gone stale (BUG-003, #014).
 - `npm run format` no longer rewrites the Claude workflow files under `.claude/` or the HTML mockups; the last unformatted source files are formatted (BUG-001).
 - After the right demo access code the address bar now shows `/kirjaudu` instead of staying at `/` (BUG-004).
 - Calendar hover card lines no longer use their text as the React key, and a calendar column that is both today and the selected day gets one background instead of two (#010).

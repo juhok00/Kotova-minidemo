@@ -61,6 +61,7 @@ export function QueueTable({ rows, now }: { rows: readonly DashboardRow[]; now: 
                 <Link
                   href={`/tyonjohto/pyynnot/${row.id}`}
                   aria-label={`Avaa pyyntö: ${row.siteName}`}
+                  data-tour="queue-open"
                   className="font-medium text-sky-800 underline"
                 >
                   Avaa

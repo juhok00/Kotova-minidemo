@@ -558,6 +558,7 @@ export type Database = {
       };
       reject_request: { Args: { p_reason: string; p_request_id: string }; Returns: Json };
       reset_demo: { Args: Record<PropertyKey, never>; Returns: undefined };
+      reset_demo_if_stale: { Args: Record<PropertyKey, never>; Returns: boolean };
       seed_demo: { Args: { p_now: string }; Returns: undefined };
       tasks_for_site_kind: { Args: { p_kind: string }; Returns: string[] };
     };

@@ -33,7 +33,7 @@ When a bug is fixed, set its status to `Fixed (#NNN)` and keep the entry.
 - **Expected:** evaluators see the four scenarios as designed: reset right before the evaluation and tell evaluators to press "Palauta demodata" first (plan 007 README/KUVAUS), or reseed on deploy.
 - **Mitigation (#007):** the README tells evaluators to press "Palauta demodata" first, and the deploy ends with a reset. Still open as a known limitation.
 - **Severity:** medium
-- **Status:** Open
+- **Status:** Fixed (#014): the demo resets itself at login when the data is stale (`reset_demo_if_stale()`).
 
 ## BUG-002: a move request whose requested start has passed can still be assigned
 - **Found:** 2026-12-02, during #005 (review)

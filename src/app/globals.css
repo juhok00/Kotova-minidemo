@@ -1,1 +1,11 @@
 @import 'tailwindcss';
+
+/* The guided tour's highlight (features/guide). */
+.tour-highlight {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: #f97316; /* orange-500 */
+  outline-offset: 4px;
+  border-radius: 6px;
+  scroll-margin: 6rem;
+}

@@ -5,10 +5,13 @@ Ideas and requests that are outside the plan they came up in. Each becomes its o
 plan files and `CHANGELOG.md` keep the history.
 
 MY ADDITIONS:
-- in the client view when making a change the "Peruuta" button to appear on the top left and change it to "Takaisin", if there are changes made then ask to confirm (they will lose their modifications).
+- (done in #014) "Takaisin" at the top left of the customer change view, with a confirm on unsaved changes.
 - the information button is now the "Project introduction" priority below.
 
 ## Priorities (set by the user on 2026-12-03)
+
+Status 2026-12-03: 1 done except Lisäsiivous (#013, #014; Lisäsiivous dropped for the demo),
+2 done (BUG-001, BUG-004 small changes; BUG-003 in #014), 3 and 4 done in #014.
 
 Pick up in this order:
 
@@ -71,8 +74,8 @@ Pick up in this order:
   showing the regular cleaner to the supervisor. #013 delivered point 3 (propose times, with the
   regular cleaner's free times first), skipping a single visit (customer request, supervisor
   approves), the customer seeing the regular cleaner's first name, and changing a regular
-  cleaner from a date. Still open: point 4 (Lisäsiivous, plan 014) and point 5 (travel-aware
-  suggestions, plan 015).
+  cleaner from a date. #014 delivered point 5 (same-area times first when proposing). Point 4
+  (Lisäsiivous) was dropped for the demo by the user and is still open.
 - **Raised:** 2026-12-02, at the #006 checkpoint. The user rates this **very important**: the
   regular cleaner must always come first in the suggestions.
 - **Why:** customers, especially households, want the same cleaner every time: they know the

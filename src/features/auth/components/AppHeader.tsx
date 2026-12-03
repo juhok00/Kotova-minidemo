@@ -1,3 +1,4 @@
+import { GuideLinks } from '@/features/guide';
 import { Button } from '@/shared/ui';
 import { signOut } from '../actions';
 
@@ -19,6 +20,7 @@ export function AppHeader({
       >
         <p className="font-semibold">{title}</p>
         <div className="flex items-center gap-3 text-sm">
+          <GuideLinks appearance="header" />
           {userLabel && <span className="text-slate-600">{userLabel}</span>}
           <form action={signOut}>
             <Button type="submit" variant="secondary">

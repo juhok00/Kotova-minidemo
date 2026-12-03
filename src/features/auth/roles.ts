@@ -2,6 +2,11 @@ export const ROLES = ['supervisor', 'customer'] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Where each role lands after login. */
+/** Query parameter on the home page after the login re-seeded stale demo data (BUG-003). */
+export const AUTO_RESET_PARAM = 'automaattinen';
+export const AUTO_RESET_NOTICE =
+  'Demodata palautettiin automaattisesti, koska esimerkkitilanteet olivat vanhentuneet.';
+
 export const ROLE_HOME: Readonly<Record<Role, string>> = {
   supervisor: '/tyonjohto',
   customer: '/asiakas',

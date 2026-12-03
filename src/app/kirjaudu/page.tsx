@@ -1,4 +1,5 @@
 import { LoginForm } from '@/features/auth';
+import { GuideLinks } from '@/features/guide';
 import { Banner } from '@/shared/ui';
 
 export default async function LoginPage({ searchParams }: PageProps<'/kirjaudu'>) {
@@ -16,6 +17,9 @@ export default async function LoginPage({ searchParams }: PageProps<'/kirjaudu'>
         <Banner tone="error">Käyttäjätunnuksella ei ole roolia tässä demossa.</Banner>
       )}
       <LoginForm />
+      <div className="flex flex-wrap gap-2">
+        <GuideLinks appearance="header" />
+      </div>
     </main>
   );
 }

@@ -164,7 +164,11 @@ export default async function RequestPage({
 
       {ranking && (
         <>
-          <section aria-labelledby="candidates-heading" className="flex flex-col gap-3">
+          <section
+            data-tour="ranking"
+            aria-labelledby="candidates-heading"
+            className="flex flex-col gap-3"
+          >
             <h2 id="candidates-heading" className="text-lg font-semibold">
               Sopivat siivoojat
             </h2>
@@ -176,7 +180,11 @@ export default async function RequestPage({
               returnPath={returnPath}
             />
           </section>
-          <section aria-labelledby="near-heading" className="flex flex-col gap-3">
+          <section
+            data-tour="exceptions"
+            aria-labelledby="near-heading"
+            className="flex flex-col gap-3"
+          >
             <h2 id="near-heading" className="text-lg font-semibold">
               Lähes sopivat
             </h2>
@@ -209,6 +217,7 @@ export default async function RequestPage({
 
       {proposals && (
         <section
+          data-tour="exceptions"
           aria-labelledby="propose-heading"
           className="flex flex-col gap-3 rounded-md border border-slate-200 bg-white p-4"
         >
