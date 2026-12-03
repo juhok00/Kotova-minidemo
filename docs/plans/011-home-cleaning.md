@@ -267,10 +267,47 @@ D+12).
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->
+Unit (`src/features/matching/services.test.ts`, `tasks` cases in the same area,
+`src/features/change-requests/schemas.test.ts`):
+- AC1: `SKILLS`, `TASKS`, `SERVICES`, `RECURRENCES` equal literal lists in order (the same
+  literals as the pgTAP test, so the two sides cannot drift apart).
+- AC2: `tasksForSiteKind('koti')` and `('toimitila')` give the exact ordered lists;
+  `TASKS_BY_SITE_KIND` agrees with them; the three new home tasks map to the right skills.
+- AC3: `serviceLabel` with a schedule for each recurrence; all seven ISO weekdays in the "-isin"
+  form; times 9.00, 13.30 and 10.00 (also from 'HH:mm:ss' input); with null schedule each of the
+  five services gives its plain label.
+- AC8: `parseChangeRequestForm` on a home booking with a business task (`lattianhoito`) fails on
+  `tasks` with "Tehtävä ei kuulu tämän kohteen palveluihin."; a business booking with a home task
+  (`kylpyhuone_sauna`) fails the same way; a home booking with home tasks passes.
+
+pgTAP (`supabase/tests/09_home_cleaning.test.sql`):
+- AC1: `allowed_skills()`, `allowed_tasks()`, `allowed_services()`, `allowed_recurrences()` and
+  `tasks_for_site_kind('koti'|'toimitila')` equal the same literal lists in order.
+- AC4: after `reset_demo(now)`: 8 customers with exactly one `koti` site each; at least 8 regular
+  visits; every generated booking is `kotisiivous` with `regular_visit_id`, and has exactly one
+  active shift for the visit's cleaner; for each visit, consecutive dates differ by its step
+  (7/14/28), fall on its weekday, start at its local Helsinki time; first date is within 28 days
+  before `now`, last within 42 days after; a reset with `now` in March checks the start time
+  across the DST change.
+- AC5: Kertasiivous, Muuttosiivous, Ikkunanpesu bookings exist after `now` at `koti` sites; every
+  booking at a `toimitila` site is `toimitilasiivous` and every `toimitilasiivous` booking is at a
+  `toimitila` site.
+- AC6: `reset_demo()` lives with `now` at Monday 07:00, Wednesday 13:00, Friday 20:00 and Sunday
+  10:00 (Helsinki).
+- AC7: as customer1 and customer3, `regular_visits` returns 0 rows; `my_booking_recurrences()`
+  returns rows only for the caller's own bookings (customer3 gets its weekly Tuesday visit,
+  customer1 none of customer3's); its result has no cleaner column; customer3 sees only its own
+  sites and bookings; supervisor reads all regular visits.
+- AC8: inserting a change request with a business task on a home booking raises 23514; a home
+  task on a business booking raises 23514; a valid home task insert succeeds.
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| 09 pgTAP "AC4 consecutive dates ... 7, 14 or 28 days apart" (DST and now) | `generate_regular_bookings`: biweekly step 14 to 7 (migration edited, `db:reset`) | Yes, tests 15 and 25 failed | Yes, `git diff --exit-code` clean, DB reset, 41/41 pass |
+| 09 pgTAP "AC8 business task on a home" and "home task on a business booking" | trigger: site-kind check disabled (`if false and ...`) | Yes, tests 36 and 40 failed (37 also failed: the accepted business-task insert left an open request, blocking the next one) | Yes, clean, DB reset, 41/41 pass |
+| `home-cleaning.test.ts` AC2 `tasksForSiteKind` (both kinds), `schemas.test.ts` AC8 | `tasksForSiteKind` returns all `TASKS` | Yes, 2 AC2 tests and 2 AC8 schema tests failed | Yes, clean, 50/50 pass |
+| `schemas.test.ts` AC8 business task on a home / home task on a business site | schema refine removed (`if (false && ...)`) | Yes, both failed | Yes, clean, 50/50 pass |
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->

@@ -257,3 +257,34 @@ describe('parseChangeRequestForm: common fields', () => {
     expect(errorsOf(parse({ kind: 'cancel' })).kind).toBe('Valitse, mitä haluat muuttaa.');
   });
 });
+
+// Plan 011: the form offers only the tasks of the site's kind.
+const HOME_BOOKING = {
+  range: BOOKING.range,
+  tasks: ['perussiivous'] as Task[],
+  siteKind: 'koti' as const,
+};
+
+const homeScope = (tasks: string[]) =>
+  parseChangeRequestForm(form({ kind: 'scope', duration: '180', tasks }), HOME_BOOKING, NOW);
+
+describe('parseChangeRequestForm: tasks by site kind (plan 011)', () => {
+  it('AC8: a business task on a home is rejected with the site-kind message', () => {
+    expect(errorsOf(homeScope(['perussiivous', 'lattianhoito'])).tasks).toBe(
+      'Tehtävä ei kuulu tämän kohteen palveluihin.',
+    );
+  });
+
+  it('AC8: a home task on a business site is rejected with the site-kind message', () => {
+    expect(errorsOf(scope('180', ['perussiivous', 'kylpyhuone_sauna'])).tasks).toBe(
+      'Tehtävä ei kuulu tämän kohteen palveluihin.',
+    );
+  });
+
+  it('AC8: home tasks on a home are accepted', () => {
+    expect(dataOf(homeScope(['perussiivous', 'kylpyhuone_sauna'])).requestedTasks).toEqual([
+      'perussiivous',
+      'kylpyhuone_sauna',
+    ]);
+  });
+});
