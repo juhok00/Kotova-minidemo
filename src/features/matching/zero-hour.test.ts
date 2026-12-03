@@ -5,7 +5,7 @@ import { range, request, worker } from './__tests__/fixtures';
 
 // Default request: Wed 2026-12-02 10:00 to 13:00 (3 h), now 2026-11-25.
 const ZERO_HOUR_VIOLATION =
-  'Nollatuntisopimus: vaatii suostumuksen (reservi tai ohitus perusteluineen)';
+  'Nollatuntisopimus: vaatii suostumuksen (varalla tai poikkeus perusteluineen)';
 const RESERVE = [range('2026-12-02T09:00:00+02:00', '2026-12-02T14:00:00+02:00')];
 
 function rank(w: WorkerData) {

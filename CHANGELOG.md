@@ -14,12 +14,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 - Exception handling for the supervisor: an "i" button next to each cleaner's points shows how they were given and the weights for the request's urgency; a near-match whose problems may be overridden can be assigned with a reason (recorded in the event log only); any open request can be rejected with a reason the customer sees; the request page lists its events ("Tapahtumat") (#006).
 - Demo access code: when `DEMO_ACCESS_CODE` is set, every page first asks for the code at `/paasy` and remembers it for 30 days; Playwright smoke test setup (`npm run test:e2e`); a keep-alive job so the hosted Supabase project does not pause; README section on the deployed demo (#007).
 - Supervisor dashboard (layout D): a side menu on every supervisor page, summary cards and a request table with the number of suitable cleaners, "Tänään" with time ranges like "8.00 - 10.30 (2 h 30 min)", a page for every booking, a cleaners page with skills, qualifications, contract and this week's hours, an events page with filters, and clear texts for zero-hour contracts; one zero-hour cleaner in the demo data (#008).
+- Calendars for the supervisor: "Kalenteri", a week view with shifts, open requests (red when nobody fits) and reserve slots, a cleaner filter, hover cards and clicks through to the booking or request; "Testikalenteri", a month view where choosing a day opens that week as the same hourly view (#009).
 
 ### Changed
+- Reserve slots are now called "varalla" in the UI ("Varalla: Laura Salo", "Ilmoittautunut varalle") (#009).
+- Supervisor overrides are now called "poikkeus" in the UI ("Määrää poikkeuksena", "Poikkeuksen perustelu", filter "Poikkeukset"); the behaviour is unchanged (#009).
 - The supervisor front page no longer shows the day timeline; today's shifts are a table and the calendar follows in plan 009 (#008).
 - The supervisor role is shown as "Työvuorosuunnittelija" in the UI (#006).
 
 ### Fixed
+- The events page no longer treats made-up filter values such as `toString` as a filter (#009, BUG-005).
 - A move request whose requested time has already passed can no longer be assigned, on the page or in the database (#006, BUG-002).
 - The change request form no longer turns a booking whose length is off the half-hour grid (for example 6 h 20 min) into a 30 min request; the current length is offered and kept. The default start time is now the nearest half hour to the booking's start (#004).
 - A customer can no longer request moving a booking to a time in the past, and a change on a cancelled or already started booking can no longer be assigned (#002).

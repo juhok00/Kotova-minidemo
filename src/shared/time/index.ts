@@ -8,6 +8,7 @@ export {
   helsinkiDateTimeFromInput,
   helsinkiDayFromParam,
   helsinkiLocal,
+  isoWeekNumberInHelsinki,
   isoWeekRangeInHelsinki,
   isoWeekdayInHelsinki,
 } from './helsinki';

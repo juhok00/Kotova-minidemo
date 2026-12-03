@@ -53,7 +53,7 @@ export function NearMatchList({ requestId, nearMatches, urgency, canAssign }: Ne
             )}
             {!match.canOverride && (
               <p className="text-sm text-slate-700">
-                Ei ohitettavissa: {blocking.map((violation) => violation.text).join('; ')}
+                Ei voi määrätä poikkeuksena: {blocking.map((violation) => violation.text).join('; ')}
               </p>
             )}
           </li>

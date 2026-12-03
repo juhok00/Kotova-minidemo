@@ -212,7 +212,7 @@ describe('AC11: Finnish explanations', () => {
 
   it('AC11: a reserve volunteer within contract hours', () => {
     const w = worker({ id: 'w', reserveSlots: reserve });
-    expect(find(request(), [w], 'w').explanation).toEqual(['Ilmoittautunut reserviin']);
+    expect(find(request(), [w], 'w').explanation).toEqual(['Ilmoittautunut varalle']);
   });
 
   it('AC11: a reserve volunteer above contract hours does extra work', () => {
@@ -223,7 +223,7 @@ describe('AC11: Finnish explanations', () => {
       shifts: [mondayShift(1140)],
     });
     expect(find(request(), [w], 'w').explanation).toEqual([
-      'Lisätyö, ilmoittautunut reserviin, 22/20 h',
+      'Lisätyö, ilmoittautunut varalle, 22/20 h',
     ]);
   });
 

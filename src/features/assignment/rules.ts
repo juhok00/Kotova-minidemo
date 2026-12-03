@@ -16,7 +16,7 @@ export function assignedPath(
   options: { override?: boolean } = {},
 ): string {
   const previous = previousWorkerId ? `&aiempi=${encodeURIComponent(previousWorkerId)}` : '';
-  const override = options.override ? '&ohitus=1' : '';
+  const override = options.override ? '&poikkeus=1' : '';
   return `${requestDetailPath(requestId)}?maaratty=1${previous}${override}`;
 }
 
@@ -33,7 +33,7 @@ export const ASSIGN_MESSAGES = {
   booking_not_open: 'Siivous on jo alkanut tai varaus on peruttu.',
   not_found: 'Pyyntöä tai siivoojaa ei löytynyt.',
   reason_required: 'Kirjoita perustelu.',
-  not_overridable: 'Siivoojaa ei voi enää määrätä ohituksella. Ehdokkaat on päivitetty.',
+  not_overridable: 'Siivoojaa ei voi enää määrätä poikkeuksena. Ehdokkaat on päivitetty.',
   requested_time_passed: 'Pyydetty aika on jo mennyt.',
   unknown: 'Määräys epäonnistui. Yritä uudelleen.',
 } as const;

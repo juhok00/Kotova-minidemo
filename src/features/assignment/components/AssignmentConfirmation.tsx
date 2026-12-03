@@ -43,7 +43,7 @@ export function AssignmentConfirmation({
         <dd>{formatTasks(detail.booking.tasks)}</dd>
       </dl>
       <ul className="list-disc pl-5 text-sm">
-        {override && <li>Määrätty ohituksella. Perustelu kirjattiin tapahtumalokiin.</li>}
+        {override && <li>Määrätty poikkeuksena. Perustelu kirjattiin tapahtumalokiin.</li>}
         {sameWorker && <li>Sama siivooja jatkaa, vuoro päivitettiin uuteen aikaan.</li>}
         {!sameWorker && previousWorkerName && (
           <li>Aiemman siivoojan ({previousWorkerName}) vuoro peruttiin.</li>

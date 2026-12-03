@@ -16,8 +16,8 @@ export function OverrideForm({
   return (
     <ReasonForm
       action={overrideAssign.bind(null, requestId)}
-      label={`Ohituksen perustelu, ${workerName} (näkyy vain tapahtumalokissa)`}
-      submitLabel={`Määrää ohituksella: ${workerName}`}
+      label={`Poikkeuksen perustelu, ${workerName} (näkyy vain tapahtumalokissa)`}
+      submitLabel={`Määrää poikkeuksena: ${workerName}`}
       pendingLabel="Määrätään..."
       hidden={{ workerId }}
     />

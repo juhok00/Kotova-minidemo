@@ -108,13 +108,13 @@ describe('timelineItemLabel', () => {
     expect(label).toBe('Ravintola Esimerkki, klo 9.00, 3 h');
   });
 
-  it('AC3: a reserve slot says "Reservissä"', () => {
+  it('AC3: a reserve slot says "Varalla"', () => {
     const item: TimelineItem = {
       kind: 'reserve',
       range: { start: at('2026-12-02T08:00:00+02:00'), end: at('2026-12-02T16:00:00+02:00') },
     };
 
-    expect(timelineItemLabel(item)).toMatch(/^Reservissä/);
+    expect(timelineItemLabel(item)).toMatch(/^Varalla/);
   });
 
   it('AC3: an absence says "Poissa: <syy>"', () => {

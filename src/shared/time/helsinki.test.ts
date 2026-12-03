@@ -8,6 +8,7 @@ import {
   helsinkiLocal,
   isoWeekRangeInHelsinki,
   isoWeekdayInHelsinki,
+  isoWeekNumberInHelsinki,
 } from './index';
 
 const at = (iso: string) => new Date(iso);
@@ -125,5 +126,24 @@ describe('helsinkiDateTimeFromInput', () => {
     expect(helsinkiDateTimeFromInput('2026-02-30', '09:00')).toBeNull();
     expect(helsinkiDateTimeFromInput('2026-13-01', '09:00')).toBeNull();
     expect(helsinkiDateTimeFromInput('10.12.2026', '09:00')).toBeNull();
+  });
+});
+
+describe('isoWeekNumberInHelsinki (009)', () => {
+  it('AC4 (009): gives the ISO week of the Helsinki day', () => {
+    expect(isoWeekNumberInHelsinki(at('2026-11-30T10:00:00Z'))).toBe(49);
+    expect(isoWeekNumberInHelsinki(at('2026-12-06T10:00:00Z'))).toBe(49);
+  });
+
+  it('AC4 (009): uses the Helsinki day, not UTC, around midnight', () => {
+    // Monday 7.12. 00.30 in Helsinki is still Sunday 22.30 in UTC.
+    expect(isoWeekNumberInHelsinki(at('2026-12-06T22:30:00Z'))).toBe(50);
+    // Sunday 6.12. 23.30 in Helsinki.
+    expect(isoWeekNumberInHelsinki(at('2026-12-06T21:30:00Z'))).toBe(49);
+  });
+
+  it('AC4 (009): Friday 1.1.2027 belongs to week 53 of 2026', () => {
+    expect(isoWeekNumberInHelsinki(at('2027-01-01T10:00:00Z'))).toBe(53);
+    expect(isoWeekNumberInHelsinki(at('2027-01-04T10:00:00Z'))).toBe(1);
   });
 });

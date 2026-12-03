@@ -18,7 +18,7 @@ function hoursOf(totalMinutes: number, limitMinutes: number): string {
 export function violationText(violation: ViolationDetail): string {
   switch (violation.code) {
     case 'unavailable':
-      return 'Ei työaikaa tähän aikaan eikä reserviä';
+      return 'Ei työaikaa tähän aikaan eikä varalla';
     case 'absent':
       return violation.reason.trim() ? `Poissa: ${violation.reason.trim()}` : 'Poissa';
     case 'overlap':
@@ -47,7 +47,7 @@ export function violationText(violation: ViolationDetail): string {
       return `Ylittää 48 h viikkorajan (${hoursOf(violation.totalMinutes, HARD_WEEKLY_CAP_MINUTES)})`;
     case 'over_contract':
       if (violation.contractMinutes === 0) {
-        return 'Nollatuntisopimus: vaatii suostumuksen (reservi tai ohitus perusteluineen)';
+        return 'Nollatuntisopimus: vaatii suostumuksen (varalla tai poikkeus perusteluineen)';
       }
       return (
         `Ylittää sopimustunnit ` +
@@ -69,8 +69,8 @@ export function candidateLines(evaluation: WorkerEvaluation): string[] {
   if (evaluation.inReserve) {
     lines.push(
       weekMinutesTotal > worker.contractMinutesPerWeek
-        ? `Lisätyö, ilmoittautunut reserviin, ${hoursOf(weekMinutesTotal, worker.contractMinutesPerWeek)}`
-        : 'Ilmoittautunut reserviin',
+        ? `Lisätyö, ilmoittautunut varalle, ${hoursOf(weekMinutesTotal, worker.contractMinutesPerWeek)}`
+        : 'Ilmoittautunut varalle',
     );
   } else if (worker.contractMinutesPerWeek === 0) {
     lines.push(`Nollatuntisopimus, tällä viikolla ${formatHours(weekMinutesTotal)} h`);

@@ -253,7 +253,7 @@ describe('AC13: seed scenarios', () => {
     expect(result.eligible[0].inReserve).toBe(true);
     expect(
       result.eligible[0].explanation.some((line) =>
-        line.startsWith('Lisätyö, ilmoittautunut reserviin'),
+        line.startsWith('Lisätyö, ilmoittautunut varalle'),
       ),
     ).toBe(true);
 

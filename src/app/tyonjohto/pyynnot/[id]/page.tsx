@@ -45,7 +45,7 @@ export default async function RequestPage({
 }: PageProps<'/tyonjohto/pyynnot/[id]'>) {
   await requireRole('supervisor');
   const { id } = await params;
-  const { virhe, maaratty, aiempi, ohitus, hylatty } = await searchParams;
+  const { virhe, maaratty, aiempi, poikkeus, hylatty } = await searchParams;
   const detail = await getRequestDetail(id);
 
   if (!detail) {
@@ -119,7 +119,7 @@ export default async function RequestPage({
           detail={detail}
           previousWorkerId={previousWorkerId}
           previousWorkerName={previousWorkerName}
-          override={ohitus === '1'}
+          override={poikkeus === '1'}
         />
       )}
       {justRejected && (
