@@ -25,29 +25,6 @@ näkee parhaat vapaat siivoojat perusteluineen. Kaikki tiedot ovat keksittyjä.
 - Kaikki tiedot ovat keksittyjä. Kuka tahansa pääsykoodin saanut voi muuttaa demodataa, ja
   "Palauta demodata" palauttaa sen.
 
-### Julkaisu (Vercel ja Supabase)
-
-1. Luo demolle oma Supabase-projekti. Aja migraatiot (`npx supabase link --project-ref <ref>` ja
-   `npx supabase db push --remote`, tai GitHub-integraatio julkaisee ne, kun `main` päivitetään).
-2. Aja kerran Supabasen SQL-editorissa:
-   ```sql
-   select public.ensure_demo_users();
-   select public.seed_demo(now());
-   ```
-3. Supabase > Authentication: rekisteröityminen pois päältä, Site URL = Vercelin osoite.
-4. Vercel: uusi projekti tästä reposta, Node 22 ja ympäristömuuttujat
-   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (julkinen avain, ei koskaan
-   salaista avainta) ja `DEMO_ACCESS_CODE` (pitkä koodi, esimerkiksi kolme satunnaista sanaa).
-5. Aja savutesti julkaistua osoitetta vasten ja paina lopuksi "Palauta demodata":
-   ```bash
-   E2E_BASE_URL=https://<osoite> E2E_ACCESS_CODE=<koodi> npm run test:e2e
-   ```
-6. GitHub > Settings > Secrets: `SUPABASE_URL` ja `SUPABASE_PUBLISHABLE_KEY`, jotta
-   keep-alive-ajo (`.github/workflows/keepalive.yml`) pitää ilmaisen projektin hereillä.
-
-Jos Supabase-projekti on silti mennyt tauolle, sen saa käyntiin Supabasen hallintapaneelista
-(Restore project).
-
 ## Paikallinen käyttöönotto
 
 Tarvitset Node.js 22 tai uudemman sekä käynnissä olevan Dockerin.

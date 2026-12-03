@@ -30,6 +30,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 - The supervisor can change a regular visit's cleaner from a date on ("Vaihda vakiosiivooja" on the booking page): future visits the new cleaner can take move to them, the others keep their cleaner and are listed with the reason; if the new cleaner fits none of them, the change is refused and nothing changes; Tapahtumat shows the change and has a "Vakiosiivoojat" filter (#013).
 
 ### Changed
+- README: removed the "Julkaisu" (deployment) section; evaluators use the live demo, and local start-up stays in "Paikallinen käyttöönotto".
 - The customer's change form has "Takaisin" at the top left instead of "Peruuta"; with unsaved input it asks first (#014).
 - Opening a booking from Siivoojat or a request from Tapahtumat and pressing back returns to that page ("Takaisin siivoojiin", "Takaisin tapahtumiin", keeping the event filter) instead of the queue.
 - One calendar: the month view (formerly "Testikalenteri") is now "Kalenteri" at `/tyonjohto/kalenteri` and the separate week page is gone; old Testikalenteri links redirect. It has the cleaner filter and fits the window on wide screens without page scrolling: with a day open the other weeks shrink to one line and the open week takes the rest, scrolling inside itself when the space is small (#010).
