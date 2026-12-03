@@ -1,6 +1,6 @@
 # 011: Home cleaning: service types, home tasks, home customers and regular visits
 
-**Status:** Approved <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
+**Status:** Done <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/011-home-cleaning
 
 ## Goal
@@ -311,6 +311,47 @@ pgTAP (`supabase/tests/09_home_cleaning.test.sql`):
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
+Reviewed `git diff 445af7f..HEAD` (f347fff implementation, ef5c326 tests) against the plan and the code.
+
+Checks run in this session: `npm run lint`, `npm run typecheck`, `npm test` (31 files, 400 passed),
+`npm run build` (compiled), `npm run db:reset` then `npm run db:test` (9 files, 389 passed). The E2E
+smoke test was not run (it needs a running app and the access code); its login buttons
+("Työvuorosuunnittelija", "Asiakas 2") do not collide with the new "Kotiasiakas" button.
+
+Mutation re-run: `tasks_for_site_kind()` replaced in the local DB (no file edit) to return all
+tasks; 09 failed tests 5, 6, 36, 37 and 40 as expected. DB reset afterwards, 389/389 pass,
+`git diff --exit-code` clean.
+
+What was checked:
+- AC1 to AC8: covered by `home-cleaning.test.ts`, `schemas.test.ts` and `09_home_cleaning.test.sql`
+  against literal lists; 05 and 06 and the unit scenario test are unchanged and pass.
+- Migration: `regular_visits` has RLS on with a supervisor-only select policy and only a select
+  grant (default privileges were revoked in 20261202000002, so no write grants leak);
+  `my_booking_recurrences()` is `security definer`, `search_path = ''`, filters on
+  `my_customer_id()` (empty for the supervisor), returns no cleaner column, and execute is revoked
+  from public and anon; `generate_regular_bookings`, `demo_first_weekday` and
+  `demo_add_home_booking` are revoked from the API roles. The trigger's site-kind check raises
+  23514 only for the booking's own customer, so others still get RLS 42501 and learn nothing.
+- DST: the generator steps over `timestamp` (no time zone) and builds times with `demo_local`, so
+  local start times hold across 28.3.2027; the DST seed in 09 checks both sides.
+- Customers never see cleaner data: customer queries select only `bookings` (service, site name
+  and kind) plus the RPC; `regular_visit_id` is a bare uuid they cannot resolve.
+- Seed safety: the new home cleaners have no qualifications; Hanna's Friday 7.00 to 9.00 and
+  Elina's Thursday 17.30 to 19.30 visits do not overlap their scenario shifts; reset at the four
+  `now` values succeeds.
+- AC9 to AC11 were confirmed by the user at the hands-on checkpoint; the code paths
+  (`BookingList`, `BookingDetails`, `RequestDetails`, Kalenteri subtitle and hover line,
+  `SKILL_LABELS.kosteat_tilat`) match the plan. AC12: new UI text is Finnish, no emojis.
+- Deviations are listed and reasonable. Changelog entry is accurate; BACKLOG updated; the
+  cancellation request is a backlog item, not a finding.
+
+Findings:
+- [nit] supabase/migrations/20261203000001_home_cleaning.sql:160: `generate_regular_bookings` is
+  not idempotent (a second call for an overlapping range would hit the exclusion constraint); it is
+  only called from `seed_demo` after the truncate, so this is fine today → mention in its comment
+  that it expects an empty range, if it is ever reused outside the seed.
+
+**Verdict: Approved**
 
 ## Fix log
 <!-- /fix: each finding and how it was resolved. -->
