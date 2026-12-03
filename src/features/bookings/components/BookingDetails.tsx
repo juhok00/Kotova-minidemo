@@ -13,6 +13,12 @@ import { formatHelsinkiDateTime } from '@/shared/time';
 import { formatHelsinkiDate, formatTasks, formatTimeRange } from '../format';
 import type { BookingDetail } from '../queries';
 
+const REQUEST_KIND_LABELS: Readonly<Record<string, string>> = {
+  move: 'Siirto',
+  scope: 'Laajuuden muutos',
+  skip: 'Jätä käynti väliin',
+};
+
 const REQUEST_STATUS: Readonly<Record<string, string>> = {
   new: 'Käsittelyssä',
   awaiting_customer: 'Odottaa asiakkaan valintaa',
@@ -86,7 +92,7 @@ export function BookingDetails({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm"
               >
                 <span>
-                  {request.kind === 'move' ? 'Siirto' : 'Laajuuden muutos'},{' '}
+                  {REQUEST_KIND_LABELS[request.kind] ?? request.kind},{' '}
                   {REQUEST_STATUS[request.status] ?? request.status}
                   <span className="text-slate-500">
                     {' '}

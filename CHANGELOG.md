@@ -21,6 +21,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 - A candidate's points are now one bar out of 100 with a coloured part per score component and a legend; hovering a part (or hovering or focusing its legend item) shows how the points were given, for example the hours used and free this week. "Tasapuolisuus" is now called "Vapaata työaikaa" (#012).
 - "Kohde tuttu" points grow with the number of earlier visits at the site: one visit gives a quarter, four or more give full points (#012).
 - The supervisor side menu can be collapsed to a narrow strip with an arrow button and stays in place while the page scrolls, so "Palauta demodata" and "Kirjaudu ulos" are always visible (#012).
+- Proposing times to the customer: on a request the supervisor sees the regular cleaner's nearest free times ("Vakiosiivoojan ... vapaat ajat") and other free times, and sends 1 to 3 of them; the customer picks one ("Valitse uusi aika"), which moves the cleaning and assigns that cleaner at once, or answers "Mikään ajoista ei sovi" to send the request back; if the cleaner was taken meanwhile, the request returns to the supervisor (#013).
+- Households see the first name of their own regular cleaner under Kohteet ("Vakiosiivooja: Maija") and next to proposed times; no other cleaner data is shown to customers (#013).
+- Customers can ask to skip one regular visit ("Jätä tämä käynti väliin"); the supervisor approves it, which cancels that visit, or rejects it with a reason (#013).
+- The supervisor can change a regular visit's cleaner from a date on ("Vaihda vakiosiivooja" on the booking page): future visits the new cleaner can take move to them, the others keep their cleaner and are listed with the reason; if the new cleaner fits none of them, the change is refused and nothing changes; Tapahtumat shows the change and has a "Vakiosiivoojat" filter (#013).
 
 ### Changed
 - Opening a booking from Siivoojat or a request from Tapahtumat and pressing back returns to that page ("Takaisin siivoojiin", "Takaisin tapahtumiin", keeping the event filter) instead of the queue.

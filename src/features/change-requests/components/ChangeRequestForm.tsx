@@ -31,6 +31,8 @@ export type ChangeRequestFormDefaults = {
   tasks: readonly Task[];
   /** Decides which tasks the form offers. */
   siteKind: SiteKind;
+  /** A regular visit can also be skipped. */
+  isRegularVisit: boolean;
 };
 
 function FieldError({ field, message }: { field: ChangeRequestField; message?: string }) {
@@ -118,11 +120,28 @@ export function ChangeRequestForm({
             />
             Muuta kestoa tai tehtäviä
           </label>
+          {defaults.isRegularVisit && (
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="kind"
+                value="skip"
+                checked={kind === 'skip'}
+                onChange={() => setKind('skip')}
+              />
+              Jätä tämä käynti väliin
+            </label>
+          )}
         </div>
         <FieldError field="kind" message={errors.kind} />
       </fieldset>
 
-      {kind === 'move' ? (
+      {kind === 'skip' ? (
+        <p className="text-sm text-slate-700">
+          Käynti jätetään väliin, kun työnjohto hyväksyy pyynnön. Muut vakiokäynnit jatkuvat
+          ennallaan.
+        </p>
+      ) : kind === 'move' ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="date" className="text-sm font-medium">

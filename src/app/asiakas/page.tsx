@@ -13,12 +13,13 @@ import {
   getCustomerRequests,
   isOpenStatus,
   requestBlockReason,
+  slotChoiceMessage,
 } from '@/features/change-requests';
 import { Banner } from '@/shared/ui';
 
 export default async function CustomerPage({ searchParams }: PageProps<'/asiakas'>) {
   const user = await requireRole('customer');
-  const { luotu } = await searchParams;
+  const { luotu, valittu, palautettu, virhe } = await searchParams;
   const [customerName, sites, bookings, requests] = await Promise.all([
     getCustomerName(),
     getCustomerSites(),
@@ -53,6 +54,11 @@ export default async function CustomerPage({ searchParams }: PageProps<'/asiakas
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-6 py-10">
         <h1 className="text-2xl font-semibold">{customerName ?? 'Asiakas'}</h1>
         {luotu === '1' && <Banner tone="success">Muutospyyntö lähetetty.</Banner>}
+        {valittu === '1' && <Banner tone="success">Uusi aika vahvistettu.</Banner>}
+        {palautettu === '1' && (
+          <Banner tone="info">Pyyntö palautettu työnjohdolle. Saat uudet ehdotukset.</Banner>
+        )}
+        {virhe !== undefined && <Banner tone="error">{slotChoiceMessage(virhe)}</Banner>}
 
         <section aria-labelledby="bookings-heading" className="flex flex-col gap-3">
           <h2 id="bookings-heading" className="text-lg font-semibold">

@@ -1,6 +1,7 @@
 import { formatHelsinkiDateTime } from '@/shared/time';
 import { describeRequest } from '../rules';
 import type { CustomerChangeRequest } from '../types';
+import { SlotChoice } from './SlotChoice';
 import { StatusBadge } from './StatusBadge';
 
 /** The customer's own requests, newest first (the query orders them). */
@@ -26,6 +27,9 @@ export function ChangeRequestList({ requests }: { requests: readonly CustomerCha
           </ul>
           {request.customerNote && (
             <p className="mt-2 text-sm text-slate-600">Lisätieto: {request.customerNote}</p>
+          )}
+          {request.status === 'awaiting_customer' && request.offers.length > 0 && (
+            <SlotChoice requestId={request.id} offers={request.offers} />
           )}
           {request.status === 'rejected' && request.decisionReason && (
             <p className="mt-2 text-sm text-red-800">Perustelu: {request.decisionReason}</p>

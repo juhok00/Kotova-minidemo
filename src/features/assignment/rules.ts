@@ -29,6 +29,15 @@ export function rejectedPath(requestId: string, returnPath: string | null = null
   return withReturnPath(`${requestDetailPath(requestId)}?hylatty=1`, returnPath);
 }
 
+/** Where a successful proposal or skip approval lands (`?ehdotettu=1`, `?valiin=1`). */
+export function decidedPath(
+  requestId: string,
+  outcome: 'ehdotettu' | 'valiin',
+  returnPath: string | null = null,
+): string {
+  return withReturnPath(`${requestDetailPath(requestId)}?${outcome}=1`, returnPath);
+}
+
 /** Where a failed assignment lands: the request's own page with an error code (`?virhe=`). */
 export function failedPath(
   requestId: string,
@@ -51,6 +60,8 @@ export const ASSIGN_MESSAGES = {
   reason_required: 'Kirjoita perustelu.',
   not_overridable: 'Siivoojaa ei voi enää määrätä poikkeuksena. Ehdokkaat on päivitetty.',
   requested_time_passed: 'Pyydetty aika on jo mennyt.',
+  invalid_slots: 'Valitse 1 - 3 aikaa listasta. Vapaat ajat on päivitetty.',
+  wrong_kind: 'Tätä toimintoa ei voi käyttää tälle pyynnölle.',
   unknown: 'Määräys epäonnistui. Yritä uudelleen.',
 } as const;
 
@@ -64,6 +75,8 @@ export function assignErrorMessage(code: string | null | undefined): string {
     case 'reason_required':
     case 'not_overridable':
     case 'requested_time_passed':
+    case 'invalid_slots':
+    case 'wrong_kind':
       return ASSIGN_MESSAGES[code];
     case 'request_not_found':
     case 'worker_not_found':

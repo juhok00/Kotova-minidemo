@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { z } from 'zod';
 import { getCustomerBooking } from '@/features/bookings';
 import { requireRole } from '@/features/auth';
 import type { TablesInsert } from '@/shared/supabase/database.types';
@@ -56,4 +57,45 @@ export async function createChangeRequest(
   if (error) return { fieldErrors: {}, error: changeRequestErrorMessage(error.code) };
 
   redirect('/asiakas?luotu=1');
+}
+
+/** The {ok, error} result of the customer RPCs. */
+function rpcOutcome(data: unknown, failed: boolean): string | null {
+  if (failed) return 'unknown';
+  if (typeof data === 'object' && data !== null && 'ok' in data) {
+    if (data.ok === true) return null;
+    if ('error' in data && typeof data.error === 'string') return data.error;
+  }
+  return 'unknown';
+}
+
+const choiceSchema = z.object({ requestId: z.uuid(), start: z.iso.datetime() });
+
+/**
+ * The customer picks one offered time (choose_slot RPC). The database assigns the cleaner the
+ * time was offered for, or sends the request back to the supervisor if that cleaner was taken.
+ */
+export async function chooseSlot(requestId: string, formData: FormData): Promise<void> {
+  await requireRole('customer');
+  const parsed = choiceSchema.safeParse({ requestId, start: formData.get('start') });
+  if (!parsed.success) redirect('/asiakas?virhe=unknown');
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('choose_slot', {
+    p_request_id: parsed.data.requestId,
+    p_start: parsed.data.start,
+  });
+  const code = rpcOutcome(data, error !== null);
+  redirect(code ? `/asiakas?virhe=${encodeURIComponent(code)}` : '/asiakas?valittu=1');
+}
+
+/** None of the offered times suit: the request goes back to the supervisor (decline_slots). */
+export async function declineSlots(requestId: string): Promise<void> {
+  await requireRole('customer');
+  if (!z.uuid().safeParse(requestId).success) redirect('/asiakas?virhe=unknown');
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('decline_slots', { p_request_id: requestId });
+  const code = rpcOutcome(data, error !== null);
+  redirect(code ? `/asiakas?virhe=${encodeURIComponent(code)}` : '/asiakas?palautettu=1');
 }

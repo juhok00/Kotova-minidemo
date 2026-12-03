@@ -63,11 +63,21 @@ export async function getCustomerName(): Promise<string | null> {
   return data?.name ?? null;
 }
 
+/**
+ * The customer's sites, each with its regular cleaner's first name. The name comes from
+ * my_regular_cleaners(): customers cannot read the workers table (decided with the user in plan
+ * 013: a household sees only its own regular cleaner's first name).
+ */
 export async function getCustomerSites(): Promise<CustomerSite[]> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.from('sites').select('id, name, address').order('name');
-  if (error) throw failed('sites', error.message);
-  return data;
+  const [sites, cleaners] = await Promise.all([
+    supabase.from('sites').select('id, name, address').order('name'),
+    supabase.rpc('my_regular_cleaners'),
+  ]);
+  if (sites.error) throw failed('sites', sites.error.message);
+  if (cleaners.error) throw failed('regular cleaners', cleaners.error.message);
+  const firstNames = new Map((cleaners.data ?? []).map((row) => [row.site_id, row.first_name]));
+  return sites.data.map((site) => ({ ...site, regularFirstName: firstNames.get(site.id) ?? null }));
 }
 
 /**
@@ -183,6 +193,8 @@ export type BookingDetail = {
   status: BookingStatus;
   service: Service;
   schedule: RegularSchedule | null;
+  /** The regular visit this booking was generated from, or null for a one-off booking. */
+  regularVisitId: string | null;
   site: {
     id: string;
     name: string;
@@ -249,6 +261,7 @@ export async function getBookingDetail(id: string): Promise<BookingDetail | null
     status: row.status as BookingStatus,
     service: parseService(row.service),
     schedule: parseSchedule(row.regular_visit),
+    regularVisitId: row.regular_visit?.id ?? null,
     site: {
       id: site.id,
       name: site.name,

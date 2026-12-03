@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { TASKS, tasksForSiteKind, type SiteKind, type Task } from '@/features/matching';
+import {
+  TASKS,
+  tasksForSiteKind,
+  type RegularSchedule,
+  type SiteKind,
+  type Task,
+} from '@/features/matching';
 import { helsinkiDateTimeFromInput } from '@/shared/time';
 import type { ChangeRequestInput } from './types';
 
@@ -28,6 +34,7 @@ export const NOTE_MAX_LENGTH = 1000;
 
 export const FORM_MESSAGES = {
   kind: 'Valitse, mitä haluat muuttaa.',
+  notRegularVisit: 'Tätä varausta ei voi jättää väliin.',
   date: 'Valitse päivä.',
   time: 'Valitse aloitusaika listasta.',
   past: 'Uuden ajan pitää olla tulevaisuudessa.',
@@ -51,12 +58,14 @@ type BookingForForm = {
   tasks: readonly Task[];
   /** Homes and business sites offer different tasks. */
   siteKind: SiteKind;
+  /** Set for a booking generated from a regular visit; only those can be skipped. */
+  schedule?: RegularSchedule | null;
 };
 
 const MINUTE_MS = 60_000;
 
 const rawSchema = z.object({
-  kind: z.enum(['move', 'scope'], { error: FORM_MESSAGES.kind }),
+  kind: z.enum(['move', 'scope', 'skip'], { error: FORM_MESSAGES.kind }),
   date: z.string(),
   time: z.string(),
   duration: z.string(),
@@ -157,6 +166,20 @@ export function parseChangeRequestForm(
   }
 
   const { kind, date, time, duration, tasks, note } = raw.data;
+  if (kind === 'skip') {
+    if (!booking.schedule)
+      return { ok: false, fieldErrors: { kind: FORM_MESSAGES.notRegularVisit } };
+    return {
+      ok: true,
+      data: {
+        kind,
+        requestedStart: null,
+        requestedDurationMinutes: null,
+        requestedTasks: null,
+        customerNote: note,
+      },
+    };
+  }
   if (kind === 'move') {
     const move = parseMove(date, time, booking, now);
     if ('errors' in move) return { ok: false, fieldErrors: move.errors };

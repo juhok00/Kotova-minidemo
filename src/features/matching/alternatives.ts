@@ -33,6 +33,38 @@ function candidateStarts(request: MatchRequest): Date[] {
   return starts;
 }
 
+/** Grid starts ordered nearest to the requested start first, the earlier one on a tie. */
+function orderedStarts(request: MatchRequest): Date[] {
+  const target = request.range.start.getTime();
+  return candidateStarts(request).sort(
+    (a, b) =>
+      Math.abs(a.getTime() - target) - Math.abs(b.getTime() - target) || a.getTime() - b.getTime(),
+  );
+}
+
+/**
+ * The nearest slots (same duration) where `pickWorker` finds a cleaner among those who pass
+ * every hard constraint. Shared by the two searches below.
+ */
+function nearestSlots(
+  request: MatchRequest,
+  workers: readonly WorkerData[],
+  pickWorker: (eligibleIds: readonly string[]) => string | null,
+): AlternativeSlot[] {
+  const durationMs = request.range.end.getTime() - request.range.start.getTime();
+  const slots: AlternativeSlot[] = [];
+  for (const start of orderedStarts(request)) {
+    const end = new Date(start.getTime() + durationMs);
+    const { eligible } = rankCandidates({ ...request, range: { start, end } }, workers);
+    const workerId = pickWorker(eligible.map((candidate) => candidate.workerId));
+    if (workerId) {
+      slots.push({ start, end, bestWorkerId: workerId });
+      if (slots.length === ALTERNATIVE_SLOT_COUNT) break;
+    }
+  }
+  return slots;
+}
+
 /**
  * The nearest slots (same duration) where at least one cleaner passes every hard constraint,
  * for the "nobody fits" case. Nearest to the requested start first, the earlier one on a tie.
@@ -41,21 +73,22 @@ export function findAlternativeSlots(
   request: MatchRequest,
   workers: readonly WorkerData[],
 ): AlternativeSlot[] {
-  const durationMs = request.range.end.getTime() - request.range.start.getTime();
-  const target = request.range.start.getTime();
-  const ordered = candidateStarts(request).sort(
-    (a, b) =>
-      Math.abs(a.getTime() - target) - Math.abs(b.getTime() - target) || a.getTime() - b.getTime(),
-  );
+  return nearestSlots(request, workers, (eligibleIds) => eligibleIds[0] ?? null);
+}
 
-  const slots: AlternativeSlot[] = [];
-  for (const start of ordered) {
-    const end = new Date(start.getTime() + durationMs);
-    const { eligible } = rankCandidates({ ...request, range: { start, end } }, workers);
-    if (eligible.length > 0) {
-      slots.push({ start, end, bestWorkerId: eligible[0].workerId });
-      if (slots.length === ALTERNATIVE_SLOT_COUNT) break;
-    }
-  }
-  return slots;
+/**
+ * The same search for one cleaner (the regular cleaner's free times): only slots where that
+ * cleaner passes every hard constraint, each with `bestWorkerId` = that cleaner. Empty when the
+ * cleaner is not in `workers`.
+ */
+export function findWorkerSlots(
+  request: MatchRequest,
+  workers: readonly WorkerData[],
+  workerId: string,
+): AlternativeSlot[] {
+  const worker = workers.filter((candidate) => candidate.id === workerId);
+  if (worker.length === 0) return [];
+  return nearestSlots(request, worker, (eligibleIds) =>
+    eligibleIds.includes(workerId) ? workerId : null,
+  );
 }

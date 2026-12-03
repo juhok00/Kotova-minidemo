@@ -81,6 +81,7 @@ export default async function NewChangeRequestPage({
                     (booking.range.end.getTime() - booking.range.start.getTime()) / MINUTE_MS,
                   tasks: booking.tasks,
                   siteKind: booking.siteKind,
+                  isRegularVisit: booking.schedule !== null,
                 }}
               />
             )}

@@ -17,6 +17,7 @@ import { buildQueue, type QueueRequest } from './queue';
 import { OPEN_STATUSES } from './rules';
 import type {
   CustomerChangeRequest,
+  CustomerSlotOffer,
   RequestDetail,
   RequestKind,
   RequestStatus,
@@ -62,22 +63,47 @@ function toCustomerRequest(row: RequestRow): CustomerChangeRequest {
     status: row.status as RequestStatus,
     decisionReason: row.decision_reason,
     createdAt: new Date(row.created_at),
+    offers: [],
   };
 }
 
-/** The customer's requests, newest first. */
+/**
+ * The customer's open offers by request id, through my_slot_offers(): the customer cannot read
+ * slot_offers itself, because each row names a cleaner.
+ */
+async function getCustomerOffers(): Promise<Map<string, CustomerSlotOffer[]>> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('my_slot_offers');
+  if (error) throw new Error(`Could not load offered times: ${error.message}`);
+  const offers = new Map<string, CustomerSlotOffer[]>();
+  for (const row of data ?? []) {
+    const range = parseTstzRange(String(row.during));
+    const list = offers.get(row.request_id) ?? [];
+    list.push({ start: range.start, end: range.end, regularFirstName: row.regular_first_name });
+    offers.set(row.request_id, list);
+  }
+  return offers;
+}
+
+/** The customer's requests, newest first, with the times offered to them. */
 export async function getCustomerRequests(): Promise<CustomerChangeRequest[]> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from('change_requests')
-    .select(
-      'id, booking_id, kind, requested_start, requested_duration_minutes, requested_tasks, ' +
-        'customer_note, status, decision_reason, created_at, ' +
-        'booking:bookings(during, site:sites(name))',
-    )
-    .order('created_at', { ascending: false });
+  const [{ data, error }, offers] = await Promise.all([
+    supabase
+      .from('change_requests')
+      .select(
+        'id, booking_id, kind, requested_start, requested_duration_minutes, requested_tasks, ' +
+          'customer_note, status, decision_reason, created_at, ' +
+          'booking:bookings(during, site:sites(name))',
+      )
+      .order('created_at', { ascending: false }),
+    getCustomerOffers(),
+  ]);
   if (error) throw new Error(`Could not load change requests: ${error.message}`);
-  return (data as unknown as RequestRow[]).map(toCustomerRequest);
+  return (data as unknown as RequestRow[]).map((row) => ({
+    ...toCustomerRequest(row),
+    offers: offers.get(row.id) ?? [],
+  }));
 }
 
 /** True when the booking already has a request in progress. */

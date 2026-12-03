@@ -1,5 +1,5 @@
 // Public interface of the matching domain. Other features import from here only.
-export { findAlternativeSlots } from './alternatives';
+export { findAlternativeSlots, findWorkerSlots } from './alternatives';
 export { OVERRIDABLE_CODES, TRAVEL_BUFFER_MINUTES } from './constraints';
 export { formatHours } from './explain';
 export { HARD_WEEKLY_CAP_MINUTES } from './hours';

@@ -15,4 +15,10 @@ export type CustomerBooking = {
   status: BookingStatus;
 };
 
-export type CustomerSite = { id: string; name: string; address: string };
+export type CustomerSite = {
+  id: string;
+  name: string;
+  address: string;
+  /** The first name of the site's regular cleaner, the only cleaner data a customer sees. */
+  regularFirstName: string | null;
+};

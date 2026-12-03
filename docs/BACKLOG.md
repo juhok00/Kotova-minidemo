@@ -6,10 +6,44 @@ plan files and `CHANGELOG.md` keep the history.
 
 MY ADDITIONS:
 - in the client view when making a change the "Peruuta" button to appear on the top left and change it to "Takaisin", if there are changes made then ask to confirm (they will lose their modifications).
-- also there needs to be an information button that has explanations of the features and how it works
+- the information button is now the "Project introduction" priority below.
+
+## Priorities (set by the user on 2026-12-03)
+
+Pick up in this order:
+
+1. **Regular cleaner, remaining parts** (the "Regular cleaner per site" entry below, points 3 to
+   5, skipping single dates and its open questions).
+2. **Open bugs** in `docs/BUGS.md`: BUG-001, BUG-003, BUG-004.
+3. **Project introduction popup** (entry below).
+4. **Guided demo** (entry below).
+
+## Project introduction popup
+- **Priority:** 3. **Raised:** 2026-12-03, by the user.
+- **What:** a popup with the author's text on the thought process behind the project opens when
+  a visitor first opens the demo. The user has a draft; it needs to be rewritten cleanly (the
+  user supplies the draft when the plan starts). The text says it can be reopened from the
+  sidebar, and a sidebar item reopens it.
+- **Open questions for the plan:** "first time" per browser (cookie or localStorage) or every
+  visit; where it shows for customers, who have no sidebar today (login page, customer header);
+  Finnish only or also English; keyboard and screen reader use (a proper dialog with focus trap
+  and Escape).
+
+## Guided demo
+- **Priority:** 4. **Raised:** 2026-12-03, by the user.
+- **What:** a step-by-step click-through tour of the main points. Each step highlights a
+  specific button or area with an explanation, and the visitor presses the highlighted button to
+  move on. The visitor can skip the tour at any step and restart it from the sidebar.
+- **Open questions for the plan:** which steps (for example: customer makes a request, the
+  supervisor sees it in the queue, the ranked cleaners and their points, the regular cleaner
+  first, an exception with an override or rejection, Kalenteri); whether it switches between the
+  customer and supervisor logins; whether it starts from fresh demo data ("Palauta demodata");
+  a small own implementation or a tour library (a new dependency needs a reason in the plan);
+  how it is offered after the introduction popup.
 
 ## Customers can request a cancellation
-- **Status:** open. Related: skipping single dates of a regular visit (regular cleaner entry).
+- **Status:** open. Skipping one regular visit was delivered in #013 (request kind `skip`);
+  cancelling a one-off booking is still open.
 - **Raised:** 2026-12-03, by the user at the plan 011 checkpoint: "The home client should be
   able to request a cancellation for an appointment."
 - **Why:** customers can only move a cleaning or change its scope today; skipping one visit (for
@@ -30,11 +64,15 @@ MY ADDITIONS:
   a cleaner role and view (shares ground with the invites entry below).
 
 ## Regular cleaner per site (vakiosiivooja) and recurring bookings
+- **Priority:** 1.
 - **Status (2026-12-03):** partly done. #011 delivered the recurring visits (table
   `regular_visits`, the generator, household visits in the seed, the "vakiokäynti" labels; every
-  4 weeks instead of monthly; no skip table). Point 2 below (regular cleaner first) and showing
-  the regular cleaner to the supervisor are plan 012. Points 3 to 5, skipping single dates and
-  the open questions are still open.
+  4 weeks instead of monthly; no skip table). #012 delivered point 2 (regular cleaner first) and
+  showing the regular cleaner to the supervisor. #013 delivered point 3 (propose times, with the
+  regular cleaner's free times first), skipping a single visit (customer request, supervisor
+  approves), the customer seeing the regular cleaner's first name, and changing a regular
+  cleaner from a date. Still open: point 4 (Lisäsiivous, plan 014) and point 5 (travel-aware
+  suggestions, plan 015).
 - **Raised:** 2026-12-02, at the #006 checkpoint. The user rates this **very important**: the
   regular cleaner must always come first in the suggestions.
 - **Why:** customers, especially households, want the same cleaner every time: they know the
@@ -71,7 +109,11 @@ MY ADDITIONS:
    regular cleaner's existing visit in the same area (same day, before or after), so the cleaner
    does not travel twice.
 
-### Open questions
+### Open questions (decided with the user on 2026-12-03, plan 013)
+Decided: customers see their own regular cleaner's first name only; one regular cleaner per
+site; when a cleaner leaves, the supervisor changes the regular cleaner from a date and the
+future visits the new cleaner can take move to them.
+
 - **Privacy:** the project rule today is that customers never see cleaner data. Telling a
   household "your regular cleaner Aino" is normal in home cleaning, but it changes that rule
   (RLS and the customer view). Option: show only the first name of the customer's own regular
@@ -84,6 +126,15 @@ MY ADDITIONS:
   (`MatchRequest.regularWorkerId`, sort rule in `rankCandidates`, explanation line), the request
   page, the customer request form (new kind), `findAlternativeSlots` per worker, the propose-times
   flow, matching tests and seed scenario expectations.
+
+## Assign a single booking without a request
+- **Raised:** 2026-12-03, during plan 013 (risk noted in the plan).
+- **What:** after "Vaihda vakiosiivooja", visits the new cleaner could not take stay with the old
+  cleaner and are listed as "Ennallaan". The supervisor has no way to give one booking to
+  another cleaner unless a change request exists. Add "Vaihda siivooja" on the booking page,
+  using the same ranking and the `assign_shift` RPC.
+- **Likely touches:** booking page, an assign action without a request, audit log action,
+  `assign_shift` (request id optional).
 
 ## Same-area bonus in scoring
 - **Raised:** 2026-12-02, at the #006 checkpoint

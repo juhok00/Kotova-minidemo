@@ -10,6 +10,32 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function count(value: unknown): number {
+  return Array.isArray(value) ? value.length : 0;
+}
+
+/** 'YYYY-MM-DD' as '22.12.2026'; anything else as it is. */
+function finnishDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match ? `${Number(match[3])}.${Number(match[2])}.${match[1]}` : value;
+}
+
+/** The line for a regular visit handed to another cleaner (no request behind it). */
+function reassignedLine(
+  details: Record<string, unknown>,
+  workerNames: ReadonlyMap<string, string>,
+) {
+  const name = (id: unknown) => workerNames.get(text(id)) ?? 'tuntematon siivooja';
+  const site = text(details.site_name);
+  const kept = count(details.kept);
+  return (
+    `Vakiosiivooja vaihdettu${site ? ` (${site})` : ''}: ${name(details.worker_id)} ` +
+    `${finnishDate(text(details.from))} alkaen, aiemmin ${name(details.previous_worker_id)}. ` +
+    `Siirretty ${count(details.moved)} käyntiä` +
+    (kept > 0 ? `, ennallaan ${kept}.` : '.')
+  );
+}
+
 /** One Finnish line for a request's event log. Worker ids are shown as names. */
 export function describeEvent(
   event: Pick<AuditEvent, 'action' | 'details'>,
@@ -28,16 +54,28 @@ export function describeEvent(
         ? `Määrätty poikkeuksena: ${worker}. Perustelu: ${reason}`
         : `Määrätty poikkeuksena: ${worker}`;
     }
-    case 'assign_conflict':
-      return `Määräys epäonnistui, ${worker} ehdittiin varata`;
+    case 'assign_conflict': {
+      const note = text(event.details.note);
+      return note
+        ? `Määräys epäonnistui, ${worker}: ${note}`
+        : `Määräys epäonnistui, ${worker} ehdittiin varata`;
+    }
     case 'rejected': {
       const reason = text(event.details.reason);
       return reason ? `Hylätty. Perustelu asiakkaalle: ${reason}` : 'Hylätty';
     }
-    case 'proposed':
-      return 'Ajat ehdotettu';
+    case 'proposed': {
+      const slots = count(event.details.slots);
+      return slots > 0 ? `Ajat ehdotettu asiakkaalle (${slots})` : 'Ajat ehdotettu';
+    }
     case 'slot_chosen':
-      return 'Asiakas valitsi ajan';
+      return workerId ? `Asiakas valitsi ajan, määrätty: ${worker}` : 'Asiakas valitsi ajan';
+    case 'slots_declined':
+      return 'Asiakas: mikään ehdotetuista ajoista ei sovi';
+    case 'skip_approved':
+      return 'Väliin jättäminen hyväksytty, käynti peruttu';
+    case 'regular_visit_reassigned':
+      return reassignedLine(event.details, workerNames);
     case 'demo_reset':
       return 'Demodata palautettu';
     default:
@@ -52,6 +90,7 @@ export const EVENT_FILTERS = {
   poikkeukset: { label: 'Poikkeukset', actions: ['override_assigned'] },
   hylkaykset: { label: 'Hylkäykset', actions: ['rejected'] },
   pyynnot: { label: 'Pyynnöt', actions: ['request_created'] },
+  vakiosiivoojat: { label: 'Vakiosiivoojat', actions: ['regular_visit_reassigned'] },
 } as const satisfies Record<string, { label: string; actions: readonly string[] | null }>;
 
 export type EventFilterKey = keyof typeof EVENT_FILTERS;

@@ -146,7 +146,6 @@ export type Database = {
           decision_reason: string | null;
           id: string;
           kind: string;
-          proposed_slots: unknown[] | null;
           requested_duration_minutes: number | null;
           requested_start: string | null;
           requested_tasks: string[] | null;
@@ -164,7 +163,6 @@ export type Database = {
           decision_reason?: string | null;
           id?: string;
           kind: string;
-          proposed_slots?: unknown[] | null;
           requested_duration_minutes?: number | null;
           requested_start?: string | null;
           requested_tasks?: string[] | null;
@@ -181,7 +179,6 @@ export type Database = {
           decision_reason?: string | null;
           id?: string;
           kind?: string;
-          proposed_slots?: unknown[] | null;
           requested_duration_minutes?: number | null;
           requested_start?: string | null;
           requested_tasks?: string[] | null;
@@ -382,6 +379,46 @@ export type Database = {
           },
         ];
       };
+      slot_offers: {
+        Row: {
+          during: unknown;
+          id: string;
+          is_regular: boolean;
+          request_id: string;
+          worker_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          during: unknown;
+          id?: string;
+          is_regular?: boolean;
+          request_id: string;
+          worker_id: string;
+        };
+        Update: {
+          during?: unknown;
+          id?: string;
+          is_regular?: boolean;
+          request_id?: string;
+          worker_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'slot_offers_request_id_fkey';
+            columns: ['request_id'];
+            isOneToOne: false;
+            referencedRelation: 'change_requests';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'slot_offers_worker_id_fkey';
+            columns: ['worker_id'];
+            isOneToOne: false;
+            referencedRelation: 'workers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       worker_availability: {
         Row: {
           end_local: string;
@@ -450,10 +487,13 @@ export type Database = {
       allowed_services: { Args: Record<PropertyKey, never>; Returns: string[] };
       allowed_skills: { Args: Record<PropertyKey, never>; Returns: string[] };
       allowed_tasks: { Args: Record<PropertyKey, never>; Returns: string[] };
+      approve_skip: { Args: { p_request_id: string }; Returns: Json };
       assign_shift: {
         Args: { p_override_reason?: string; p_request_id: string; p_worker_id: string };
         Returns: Json;
       };
+      choose_slot: { Args: { p_request_id: string; p_start: string }; Returns: Json };
+      decline_slots: { Args: { p_request_id: string }; Returns: Json };
       demo_add_booking: {
         Args: {
           p_end: string;
@@ -496,6 +536,26 @@ export type Database = {
         }[];
       };
       my_customer_id: { Args: Record<PropertyKey, never>; Returns: string };
+      my_regular_cleaners: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          first_name: string;
+          site_id: string;
+        }[];
+      };
+      my_slot_offers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          during: unknown;
+          regular_first_name: string;
+          request_id: string;
+        }[];
+      };
+      propose_slots: { Args: { p_request_id: string; p_slots: Json }; Returns: Json };
+      reassign_regular_visit: {
+        Args: { p_booking_ids: string[]; p_from: string; p_visit_id: string; p_worker_id: string };
+        Returns: Json;
+      };
       reject_request: { Args: { p_reason: string; p_request_id: string }; Returns: Json };
       reset_demo: { Args: Record<PropertyKey, never>; Returns: undefined };
       seed_demo: { Args: { p_now: string }; Returns: undefined };

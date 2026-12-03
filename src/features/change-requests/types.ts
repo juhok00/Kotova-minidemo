@@ -18,7 +18,8 @@ export const REQUEST_STATUSES = [
 ] as const;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
-export type RequestKind = 'move' | 'scope';
+/** A move, a scope change, or skipping one regular visit (plan 013). */
+export type RequestKind = 'move' | 'scope' | 'skip';
 
 /** What the customer asks for. Exactly the columns a customer may insert. */
 export type ChangeRequestInput = {
@@ -28,6 +29,9 @@ export type ChangeRequestInput = {
   requestedTasks: Task[] | null;
   customerNote: string;
 };
+
+/** A time offered to the customer. Never the cleaner, only the regular cleaner's first name. */
+export type CustomerSlotOffer = { start: Date; end: Date; regularFirstName: string | null };
 
 /** A request as the customer sees it, with the booking it is about. */
 export type CustomerChangeRequest = {
@@ -43,6 +47,8 @@ export type CustomerChangeRequest = {
   status: RequestStatus;
   decisionReason: string | null;
   createdAt: Date;
+  /** The offered times while the request waits for the customer's choice; empty otherwise. */
+  offers: CustomerSlotOffer[];
 };
 
 /** An open request in the supervisor's queue, with urgency computed when it was read. */

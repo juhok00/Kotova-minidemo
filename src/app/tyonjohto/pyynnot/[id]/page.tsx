@@ -1,4 +1,5 @@
 import {
+  ApproveSkipForm,
   AssignmentConfirmation,
   assignBlockReason,
   assignErrorMessage,
@@ -7,8 +8,12 @@ import {
   EventList,
   getMatchingWorkers,
   getRequestEvents,
+  getSlotOffers,
   getWorkerNames,
   NearMatchList,
+  OfferedSlots,
+  proposalOptions,
+  ProposeSlotsForm,
   RejectForm,
 } from '@/features/assignment';
 import { requireRole } from '@/features/auth';
@@ -39,7 +44,8 @@ export default async function RequestPage({
 }: PageProps<'/tyonjohto/pyynnot/[id]'>) {
   await requireRole('supervisor');
   const { id } = await params;
-  const { virhe, maaratty, aiempi, poikkeus, hylatty, paluu } = await searchParams;
+  const { virhe, maaratty, aiempi, poikkeus, hylatty, ehdotettu, valiin, paluu } =
+    await searchParams;
   const returnPath = safeReturnPath(paluu);
   const backLink = <BackLink returnPath={returnPath} />;
   const detail = await getRequestDetail(id);
@@ -57,19 +63,28 @@ export default async function RequestPage({
   const matchRequest = buildMatchRequest(detail, now);
   const blockReason = assignBlockReason(detail, now);
   const isOpen = isOpenStatus(detail.status);
-  const [workers, timeline, events, workerNames] = await Promise.all([
-    isOpen ? getMatchingWorkers() : Promise.resolve([]),
+  const isSkip = detail.kind === 'skip';
+  const needsCleaner = isOpen && !isSkip;
+  const [workers, timeline, events, workerNames, offers] = await Promise.all([
+    needsCleaner ? getMatchingWorkers() : Promise.resolve([]),
     getDayTimeline(matchRequest.range.start),
     getRequestEvents(detail.id),
     getWorkerNames(),
+    detail.status === 'awaiting_customer' ? getSlotOffers(detail.id) : Promise.resolve([]),
   ]);
-  const ranking = isOpen ? rankCandidates(matchRequest, workers) : null;
+  const ranking = needsCleaner ? rankCandidates(matchRequest, workers) : null;
+  // Times can be proposed whenever the request could be assigned now (status new, not started).
+  const proposals =
+    needsCleaner && blockReason === null ? proposalOptions(matchRequest, workers) : null;
 
   const justAssigned = maaratty === '1' && detail.status === 'approved';
   const previousWorkerId = typeof aiempi === 'string' ? aiempi : null;
   const previousWorkerName = previousWorkerId ? (workerNames.get(previousWorkerId) ?? null) : null;
   const justRejected = hylatty === '1' && detail.status === 'rejected';
-  const showStatusNote = blockReason && !justAssigned && !justRejected;
+  const justProposed = ehdotettu === '1' && detail.status === 'awaiting_customer';
+  const justSkipped = valiin === '1' && isSkip && detail.status === 'approved';
+  const showStatusNote =
+    blockReason && !justAssigned && !justRejected && !justProposed && !justSkipped;
 
   return (
     <>
@@ -125,6 +140,11 @@ export default async function RequestPage({
         </Banner>
       )}
 
+      {justProposed && <Banner tone="success">Ajat ehdotettu asiakkaalle.</Banner>}
+      {justSkipped && (
+        <Banner tone="success">Väliin jättäminen hyväksytty. Käynti on peruttu.</Banner>
+      )}
+
       <RequestDetails detail={detail} />
 
       <section aria-labelledby="timeline-heading" className="flex flex-col gap-3">
@@ -169,6 +189,48 @@ export default async function RequestPage({
             />
           </section>
         </>
+      )}
+
+      {isSkip && detail.status === 'new' && blockReason === null && (
+        <section
+          aria-labelledby="skip-heading"
+          className="flex flex-col gap-3 rounded-md border border-slate-200 bg-white p-4"
+        >
+          <h2 id="skip-heading" className="text-lg font-semibold">
+            Jätä käynti väliin
+          </h2>
+          <p className="text-sm">
+            Asiakas pyytää jättämään tämän vakiokäynnin väliin. Hyväksyminen peruu varauksen ja
+            siivoojan vuoron.
+          </p>
+          <ApproveSkipForm requestId={detail.id} returnPath={returnPath} />
+        </section>
+      )}
+
+      {proposals && (
+        <section
+          aria-labelledby="propose-heading"
+          className="flex flex-col gap-3 rounded-md border border-slate-200 bg-white p-4"
+        >
+          <h2 id="propose-heading" className="text-lg font-semibold">
+            Ehdota asiakkaalle aikoja
+          </h2>
+          <ProposeSlotsForm
+            requestId={detail.id}
+            options={proposals}
+            regularCleanerName={detail.regularCleaner?.name ?? null}
+            returnPath={returnPath}
+          />
+        </section>
+      )}
+
+      {detail.status === 'awaiting_customer' && (
+        <section aria-labelledby="offered-heading" className="flex flex-col gap-3">
+          <h2 id="offered-heading" className="text-lg font-semibold">
+            Asiakkaalle ehdotetut ajat
+          </h2>
+          <OfferedSlots offers={offers} />
+        </section>
       )}
 
       {isOpen && (

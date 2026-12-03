@@ -1,5 +1,5 @@
 // Public interface of the change-requests domain. Other features and routes import from here only.
-export { createChangeRequest, type CreateRequestState } from './actions';
+export { chooseSlot, createChangeRequest, declineSlots, type CreateRequestState } from './actions';
 export { ChangeRequestForm, type ChangeRequestFormDefaults } from './components/ChangeRequestForm';
 export { ChangeRequestList } from './components/ChangeRequestList';
 export { RequestDetails } from './components/RequestDetails';
@@ -23,6 +23,9 @@ export {
   describeRequest,
   isOpenStatus,
   requestBlockReason,
+  SKIP_REQUEST_LABEL,
+  SLOT_CHOICE_MESSAGES,
+  slotChoiceMessage,
 } from './rules';
 export {
   DURATION_OPTIONS,
@@ -39,6 +42,7 @@ export {
   REQUEST_STATUSES,
   type ChangeRequestInput,
   type CustomerChangeRequest,
+  type CustomerSlotOffer,
   type RequestDetail,
   type RequestKind,
   type RequestStatus,

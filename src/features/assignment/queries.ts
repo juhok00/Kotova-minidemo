@@ -1,8 +1,10 @@
 import { z } from 'zod';
-import type { WorkerData } from '@/features/matching';
+import { TASKS, type Task, type WorkerData } from '@/features/matching';
 import { createSupabaseServerClient } from '@/shared/supabase/server';
+import { parseTstzRange } from '@/shared/supabase/ranges';
 import { toWorkerData, type WorkerRow } from './context';
 import type { AuditEvent } from './events';
+import type { VisitBooking } from './reassign';
 
 // Runs as the logged-in supervisor: RLS returns cleaner data to supervisors only.
 
@@ -101,5 +103,63 @@ export async function getAllEvents(
         : {},
     requestId: row.request_id,
     siteName: row.request?.booking?.site?.name ?? null,
+  }));
+}
+
+/** An offered time as the supervisor sees it, with the cleaner it was offered for. */
+export type SlotOffer = {
+  start: Date;
+  end: Date;
+  workerId: string;
+  workerName: string;
+  isRegular: boolean;
+};
+
+type SlotOfferRow = {
+  during: unknown;
+  worker_id: string;
+  is_regular: boolean;
+  worker: { name: string } | null;
+};
+
+/** The times offered to the customer on this request, earliest first. Supervisor only (RLS). */
+export async function getSlotOffers(requestId: string): Promise<SlotOffer[]> {
+  if (!z.uuid().safeParse(requestId).success) return [];
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('slot_offers')
+    .select('during, worker_id, is_regular, worker:workers(name)')
+    .eq('request_id', requestId);
+  if (error) throw new Error(`Could not load offered times: ${error.message}`);
+  return (data as unknown as SlotOfferRow[])
+    .map((row) => {
+      const range = parseTstzRange(String(row.during));
+      return {
+        start: range.start,
+        end: range.end,
+        workerId: row.worker_id,
+        workerName: row.worker?.name ?? '',
+        isRegular: row.is_regular,
+      };
+    })
+    .sort((a, b) => a.start.getTime() - b.start.getTime());
+}
+
+type VisitBookingRow = { id: string; during: unknown; tasks: string[]; status: string };
+
+/** Every booking generated from one regular visit. Supervisor only (RLS hides nothing here). */
+export async function getRegularVisitBookings(visitId: string): Promise<VisitBooking[]> {
+  if (!z.uuid().safeParse(visitId).success) return [];
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('bookings')
+    .select('id, during, tasks, status')
+    .eq('regular_visit_id', visitId);
+  if (error) throw new Error(`Could not load the regular visit's bookings: ${error.message}`);
+  return (data as VisitBookingRow[]).map((row) => ({
+    id: row.id,
+    range: parseTstzRange(String(row.during)),
+    tasks: row.tasks.filter((task): task is Task => (TASKS as readonly string[]).includes(task)),
+    status: row.status === 'cancelled' ? 'cancelled' : 'scheduled',
   }));
 }

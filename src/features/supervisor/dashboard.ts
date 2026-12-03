@@ -54,7 +54,10 @@ export function buildDashboard(
     summary: {
       open: rows.length,
       shortNotice: rows.filter((row) => row.urgency !== 'advance').length,
-      noFit: rows.filter((row) => row.status === 'new' && row.eligibleCount === 0).length,
+      // A skip needs no cleaner, so it never counts as "nobody fits".
+      noFit: rows.filter(
+        (row) => row.status === 'new' && row.kind !== 'skip' && row.eligibleCount === 0,
+      ).length,
       shiftsToday: shiftsOn(workers, now).length,
     },
   };
