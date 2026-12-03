@@ -1,6 +1,6 @@
 # 014: Travel-aware times, stale demo reset, intro popup, guided demo, Takaisin
 
-**Status:** Approved <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
+**Status:** Done <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/014-extra-cleaning
 
 ## Goal
@@ -215,5 +215,15 @@ Final run: `npm test` 487 passed (43 files), `npm run db:test` 482 passed (12 fi
 typecheck pass. No bugs found.
 
 ## Review
+Lightweight review (blockers and real bugs). Diff 31cc1cb..HEAD read; lint, typecheck,
+`npm test` (487 passed) and the build pass in this session. Mutation re-run: AC1 area check
+removed in `isNextToSameAreaShift` -> 2 tests failed; restored, `git diff --exit-code` clean.
+All ACs are implemented; deviations are recorded and justified. `reset_demo_if_stale` checks
+`auth.uid()`, takes an advisory lock, grants only `authenticated`; a failed RPC does not block
+login. Intro text: no factual mismatch with the app found.
+
+- [nit] src/features/guide/components/IntroDialog.tsx:9: `LOGIN_PATH` duplicated locally → import it from `@/features/auth` like `access/actions.ts` does.
+
+**Verdict: Approved**
 
 ## Fix log
