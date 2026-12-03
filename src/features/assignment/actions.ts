@@ -4,23 +4,25 @@ import { redirect } from 'next/navigation';
 import { requireRole } from '@/features/auth';
 import { getRequestDetail } from '@/features/change-requests';
 import { rankCandidates } from '@/features/matching';
+import { RETURN_PARAM, safeReturnPath } from '@/shared/navigation';
 import { createSupabaseServerClient } from '@/shared/supabase/server';
 import { buildMatchRequest } from './context';
 import { getMatchingWorkers } from './queries';
 import {
   assignedPath,
   assignErrorMessage,
+  failedPath,
   isEligibleWorker,
   isOverridableWorker,
   parseAssignInput,
   parseAssignResult,
   parseReason,
   rejectedPath,
-  requestDetailPath,
 } from './rules';
 
-function failurePath(requestId: string, code: string): string {
-  return `${requestDetailPath(requestId)}?virhe=${encodeURIComponent(code)}`;
+/** The page the supervisor came from, sent back by the form; validated, never trusted. */
+function returnPathFrom(formData: FormData): string | null {
+  return safeReturnPath(formData.get(RETURN_PARAM));
 }
 
 /** Calls assign_shift and maps the outcome to `{ ok }` or an error code. */
@@ -42,22 +44,23 @@ async function callAssignShift(requestId: string, workerId: string, overrideReas
 export async function assignWorker(requestId: string, formData: FormData): Promise<void> {
   await requireRole('supervisor');
 
+  const returnPath = returnPathFrom(formData);
   const input = parseAssignInput(requestId, formData.get('workerId'));
-  if (!input) redirect(failurePath(requestId, 'invalid'));
+  if (!input) redirect(failedPath(requestId, 'invalid', returnPath));
 
   const detail = await getRequestDetail(input.requestId);
-  if (!detail) redirect(failurePath(input.requestId, 'request_not_found'));
+  if (!detail) redirect(failedPath(input.requestId, 'request_not_found', returnPath));
 
   const workers = await getMatchingWorkers();
   const ranking = rankCandidates(buildMatchRequest(detail, new Date()), workers);
   if (!isEligibleWorker(ranking, input.workerId)) {
-    redirect(failurePath(input.requestId, 'not_eligible'));
+    redirect(failedPath(input.requestId, 'not_eligible', returnPath));
   }
 
   const result = await callAssignShift(input.requestId, input.workerId);
-  if (!result.ok) redirect(failurePath(input.requestId, result.error));
+  if (!result.ok) redirect(failedPath(input.requestId, result.error, returnPath));
 
-  redirect(assignedPath(input.requestId, detail.currentWorker?.id ?? null));
+  redirect(assignedPath(input.requestId, detail.currentWorker?.id ?? null, { returnPath }));
 }
 
 export type ReasonFormState = { error: string | null };
@@ -90,7 +93,12 @@ export async function overrideAssign(
   const result = await callAssignShift(input.requestId, input.workerId, reason);
   if (!result.ok) return { error: assignErrorMessage(result.error) };
 
-  redirect(assignedPath(input.requestId, detail.currentWorker?.id ?? null, { override: true }));
+  redirect(
+    assignedPath(input.requestId, detail.currentWorker?.id ?? null, {
+      override: true,
+      returnPath: returnPathFrom(formData),
+    }),
+  );
 }
 
 /** Rejects an open request with a reason the customer sees (reject_request RPC). */
@@ -112,5 +120,5 @@ export async function rejectRequest(
   const result = error ? { ok: false as const, error: 'unknown' } : parseAssignResult(data);
   if (!result.ok) return { error: assignErrorMessage(result.error) };
 
-  redirect(rejectedPath(requestId));
+  redirect(rejectedPath(requestId, returnPathFrom(formData)));
 }

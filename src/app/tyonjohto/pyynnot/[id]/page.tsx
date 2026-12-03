@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import {
   AssignmentConfirmation,
   assignBlockReason,
@@ -31,13 +30,8 @@ import {
   UrgencyBadge,
 } from '@/features/change-requests';
 import { rankCandidates } from '@/features/matching';
-import { Banner } from '@/shared/ui';
-
-const backLink = (
-  <Link href="/tyonjohto" className="font-medium text-sky-800 underline">
-    Takaisin jonoon
-  </Link>
-);
+import { safeReturnPath } from '@/shared/navigation';
+import { BackLink, Banner } from '@/shared/ui';
 
 export default async function RequestPage({
   params,
@@ -45,7 +39,9 @@ export default async function RequestPage({
 }: PageProps<'/tyonjohto/pyynnot/[id]'>) {
   await requireRole('supervisor');
   const { id } = await params;
-  const { virhe, maaratty, aiempi, poikkeus, hylatty } = await searchParams;
+  const { virhe, maaratty, aiempi, poikkeus, hylatty, paluu } = await searchParams;
+  const returnPath = safeReturnPath(paluu);
+  const backLink = <BackLink returnPath={returnPath} />;
   const detail = await getRequestDetail(id);
 
   if (!detail) {
@@ -120,6 +116,7 @@ export default async function RequestPage({
           previousWorkerId={previousWorkerId}
           previousWorkerName={previousWorkerName}
           override={poikkeus === '1'}
+          returnPath={returnPath}
         />
       )}
       {justRejected && (
@@ -156,6 +153,7 @@ export default async function RequestPage({
               candidates={ranking.eligible}
               urgency={matchRequest.urgency}
               canAssign={blockReason === null}
+              returnPath={returnPath}
             />
           </section>
           <section aria-labelledby="near-heading" className="flex flex-col gap-3">
@@ -167,6 +165,7 @@ export default async function RequestPage({
               nearMatches={ranking.nearMatches}
               urgency={matchRequest.urgency}
               canAssign={blockReason === null}
+              returnPath={returnPath}
             />
           </section>
         </>
@@ -180,7 +179,7 @@ export default async function RequestPage({
           <h2 id="reject-heading" className="text-lg font-semibold">
             Hylkää pyyntö
           </h2>
-          <RejectForm requestId={detail.id} />
+          <RejectForm requestId={detail.id} returnPath={returnPath} />
         </section>
       )}
 

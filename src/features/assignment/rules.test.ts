@@ -115,6 +115,7 @@ describe('isEligibleWorker', () => {
     explanation: [],
     weekMinutes: 0,
     inReserve: false,
+    metQualifications: [],
   });
   const ranking: RankingResult = {
     eligible: [candidate('aino'), candidate('sanna')],
@@ -218,6 +219,7 @@ describe('006 AC6: isOverridableWorker', () => {
     explanation: [],
     weekMinutes: 0,
     inReserve: false,
+    metQualifications: [],
   });
   const ranking: RankingResult = {
     eligible: [candidate('aino')],

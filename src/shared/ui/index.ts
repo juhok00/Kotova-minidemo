@@ -1,3 +1,4 @@
+export { BackLink } from './BackLink';
 export { Banner } from './Banner';
 export { Button, buttonClasses } from './Button';
 export { Countdown } from './Countdown';

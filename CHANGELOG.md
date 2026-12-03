@@ -17,12 +17,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 - Calendars for the supervisor: "Kalenteri", a week view with shifts, open requests (red when nobody fits) and reserve slots, a cleaner filter, hover cards and clicks through to the booking or request; "Testikalenteri", a month view where choosing a day opens that week as the same hourly view (#009).
 
 ### Changed
+- One calendar: the month view (formerly "Testikalenteri") is now "Kalenteri" at `/tyonjohto/kalenteri` and the separate week page is gone; old Testikalenteri links redirect. It has the cleaner filter and fits the window on wide screens without page scrolling: with a day open the other weeks shrink to one line and the open week takes the rest, scrolling inside itself when the space is small (#010).
+- Opening a booking or request from Kalenteri and pressing "Takaisin kalenteriin" returns to the same month, open day and cleaner filter, also after assigning or rejecting; other entry points still show "Takaisin jonoon" (#010).
+- "Lähes sopivat" on the request page is split into "Voidaan määrätä poikkeuksena" (with points and the override form) and "Ei voida määrätä" (no points, with the reason in red), and every cleaner who holds the site's required qualifications shows them in green ("Pätevyys kunnossa") (#010).
+- The qualification tags in Siivoojat no longer have hover hints, which described a site's requirement rather than the cleaner (#010).
 - Reserve slots are now called "varalla" in the UI ("Varalla: Laura Salo", "Ilmoittautunut varalle") (#009).
 - Supervisor overrides are now called "poikkeus" in the UI ("Määrää poikkeuksena", "Poikkeuksen perustelu", filter "Poikkeukset"); the behaviour is unchanged (#009).
 - The supervisor front page no longer shows the day timeline; today's shifts are a table and the calendar follows in plan 009 (#008).
 - The supervisor role is shown as "Työvuorosuunnittelija" in the UI (#006).
 
 ### Fixed
+- Calendar hover card lines no longer use their text as the React key, and a calendar column that is both today and the selected day gets one background instead of two (#010).
 - The events page no longer treats made-up filter values such as `toString` as a filter (#009, BUG-005).
 - A move request whose requested time has already passed can no longer be assigned, on the page or in the database (#006, BUG-002).
 - The change request form no longer turns a booking whose length is off the half-hour grid (for example 6 h 20 min) into a 30 min request; the current length is offered and kept. The default start time is now the nearest half hour to the booking's start (#004).

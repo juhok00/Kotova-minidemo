@@ -46,6 +46,9 @@ export function rankCandidates(
       explanation: candidateLines(evaluation),
       weekMinutes: evaluation.weekMinutesTotal,
       inReserve: evaluation.inReserve,
+      metQualifications: request.site.requiredQualifications.filter((qualification) =>
+        worker.qualifications.includes(qualification),
+      ),
     };
     if (evaluation.violations.length === 0) {
       eligible.push(candidate);

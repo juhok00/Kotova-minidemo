@@ -1,11 +1,6 @@
 import Link from 'next/link';
 import { formatTimeRange } from '@/features/bookings';
-import {
-  formatHours,
-  QUALIFICATION_HINTS,
-  QUALIFICATION_SHORT_LABELS,
-  SKILL_LABELS,
-} from '@/features/matching';
+import { formatHours, QUALIFICATION_SHORT_LABELS, SKILL_LABELS } from '@/features/matching';
 import { HintTag } from '@/shared/ui';
 import type { CleanerOverview } from '../overview';
 
@@ -76,11 +71,8 @@ export function CleanerTable({ cleaners }: { cleaners: readonly CleanerOverview[
                   <span className="text-slate-500">ei</span>
                 ) : (
                   cleaner.qualifications.map((qualification) => (
-                    <HintTag
-                      key={qualification}
-                      tone="info"
-                      hint={QUALIFICATION_HINTS[qualification]}
-                    >
+                    // No hover hint here: the hints describe a site's requirement, not the cleaner.
+                    <HintTag key={qualification} tone="info">
                       {QUALIFICATION_SHORT_LABELS[qualification]}
                     </HintTag>
                   ))
