@@ -23,6 +23,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 - The supervisor side menu can be collapsed to a narrow strip with an arrow button and stays in place while the page scrolls, so "Palauta demodata" and "Kirjaudu ulos" are always visible (#012).
 
 ### Changed
+- Opening a booking from Siivoojat or a request from Tapahtumat and pressing back returns to that page ("Takaisin siivoojiin", "Takaisin tapahtumiin", keeping the event filter) instead of the queue.
 - One calendar: the month view (formerly "Testikalenteri") is now "Kalenteri" at `/tyonjohto/kalenteri` and the separate week page is gone; old Testikalenteri links redirect. It has the cleaner filter and fits the window on wide screens without page scrolling: with a day open the other weeks shrink to one line and the open week takes the rest, scrolling inside itself when the space is small (#010).
 - Opening a booking or request from Kalenteri and pressing "Takaisin kalenteriin" returns to the same month, open day and cleaner filter, also after assigning or rejecting; other entry points still show "Takaisin jonoon" (#010).
 - "Lähes sopivat" on the request page is split into "Voidaan määrätä poikkeuksena" (with points and the override form) and "Ei voida määrätä" (no points, with the reason in red), and every cleaner who holds the site's required qualifications shows them in green ("Pätevyys kunnossa") (#010).

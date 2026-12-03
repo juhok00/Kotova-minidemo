@@ -81,7 +81,15 @@ describe('AC3: backLink', () => {
     },
   );
 
-  it.each([['/tyonjohto/siivoojat'], ['/tyonjohto/kalenterit'], ['/tyonjohto/testikalenteri']])(
+  // Siivoojat and Tapahtumat got their own labels in the back-links small change.
+  it.each([
+    ['/tyonjohto/siivoojat', 'Takaisin siivoojiin'],
+    ['/tyonjohto/tapahtumat?tyyppi=poikkeukset', 'Takaisin tapahtumiin'],
+  ])('%s goes back with its own label', (path, label) => {
+    expect(backLink(path)).toEqual({ href: path, label });
+  });
+
+  it.each([['/tyonjohto/kalenterit'], ['/tyonjohto/testikalenteri']])(
     'AC3: %s gets the plain "Takaisin"',
     (path) => {
       expect(backLink(path)).toEqual({ href: path, label: 'Takaisin' });

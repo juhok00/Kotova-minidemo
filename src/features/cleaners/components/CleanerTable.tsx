@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { formatTimeRange } from '@/features/bookings';
 import { formatHours, QUALIFICATION_SHORT_LABELS, SKILL_LABELS } from '@/features/matching';
+import { withReturnPath } from '@/shared/navigation';
 import { HintTag } from '@/shared/ui';
 import type { CleanerOverview } from '../overview';
 
@@ -111,7 +112,10 @@ export function CleanerTable({
                     {cleaner.today.map((shift) => (
                       <li key={shift.bookingId}>
                         <Link
-                          href={`/tyonjohto/varaukset/${shift.bookingId}`}
+                          href={withReturnPath(
+                            `/tyonjohto/varaukset/${shift.bookingId}`,
+                            '/tyonjohto/siivoojat',
+                          )}
                           className="text-sky-800 underline"
                         >
                           {formatTimeRange(shift.range)}

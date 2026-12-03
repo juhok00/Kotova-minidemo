@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { withReturnPath } from '@/shared/navigation';
 import { formatHelsinkiDateTime } from '@/shared/time';
 import { describeEvent } from '../events';
 import type { EventWithRequest } from '../queries';
@@ -6,9 +7,12 @@ import type { EventWithRequest } from '../queries';
 export function AllEventsTable({
   events,
   workerNames,
+  returnPath,
 }: {
   events: readonly EventWithRequest[];
   workerNames: ReadonlyMap<string, string>;
+  /** This page with its filter, so the request page links back to it. */
+  returnPath: string;
 }) {
   if (events.length === 0) {
     return (
@@ -43,7 +47,7 @@ export function AllEventsTable({
               <td className="px-4 py-3">
                 {event.requestId ? (
                   <Link
-                    href={`/tyonjohto/pyynnot/${event.requestId}`}
+                    href={withReturnPath(`/tyonjohto/pyynnot/${event.requestId}`, returnPath)}
                     className="text-sky-800 underline"
                   >
                     {event.siteName ?? 'Avaa'}

@@ -16,6 +16,8 @@ export default async function EventsPage({ searchParams }: PageProps<'/tyonjohto
     getAllEvents(EVENT_FILTERS[active].actions),
     getWorkerNames(),
   ]);
+  const pageHref = (key: string) =>
+    key === 'kaikki' ? '/tyonjohto/tapahtumat' : `/tyonjohto/tapahtumat?tyyppi=${key}`;
   return (
     <>
       <h1 className="text-2xl font-semibold">Tapahtumat</h1>
@@ -23,9 +25,7 @@ export default async function EventsPage({ searchParams }: PageProps<'/tyonjohto
         {Object.entries(EVENT_FILTERS).map(([key, filter]) => (
           <Link
             key={key}
-            href={
-              key === 'kaikki' ? '/tyonjohto/tapahtumat' : `/tyonjohto/tapahtumat?tyyppi=${key}`
-            }
+            href={pageHref(key)}
             aria-current={key === active ? 'page' : undefined}
             className={`rounded-md border px-3 py-1.5 text-sm ${
               key === active
@@ -37,7 +37,7 @@ export default async function EventsPage({ searchParams }: PageProps<'/tyonjohto
           </Link>
         ))}
       </nav>
-      <AllEventsTable events={events} workerNames={workerNames} />
+      <AllEventsTable events={events} workerNames={workerNames} returnPath={pageHref(active)} />
     </>
   );
 }

@@ -13,7 +13,12 @@ const MAX_RETURN_PATH_LENGTH = 300;
 // No '.' in the path part, so '..' segments cannot pass; no ':' or '\', so no other origin.
 const RETURN_PATH_PATTERN = /^\/tyonjohto\/[A-Za-z0-9/_-]*(\?[A-Za-z0-9=&%._-]*)?$/;
 
-const CALENDAR_PATH = '/tyonjohto/kalenteri';
+/** Back link texts for the list pages that pass themselves as the return path. */
+const BACK_LABELS: Readonly<Record<string, string>> = {
+  '/tyonjohto/kalenteri': 'Takaisin kalenteriin',
+  '/tyonjohto/siivoojat': 'Takaisin siivoojiin',
+  '/tyonjohto/tapahtumat': 'Takaisin tapahtumiin',
+};
 
 /** The value when it is a safe path under /tyonjohto/, otherwise null. */
 export function safeReturnPath(value: unknown): string | null {
@@ -32,15 +37,11 @@ export function withReturnPath(href: string, returnPath: string | null): string 
   return `${href}${separator}${RETURN_PARAM}=${encodeURIComponent(returnPath)}`;
 }
 
-function isCalendarPath(path: string): boolean {
-  return path.split('?')[0] === CALENDAR_PATH;
-}
-
 /** Where the back link goes and what it says. Without a return path it goes to the queue. */
 export function backLink(returnPath: string | null): { href: string; label: string } {
   if (!returnPath) return { href: '/tyonjohto', label: 'Takaisin jonoon' };
   return {
     href: returnPath,
-    label: isCalendarPath(returnPath) ? 'Takaisin kalenteriin' : 'Takaisin',
+    label: BACK_LABELS[returnPath.split('?')[0]] ?? 'Takaisin',
   };
 }
