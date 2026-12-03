@@ -51,7 +51,7 @@ When a bug is fixed, set its status to `Fixed (#NNN)` and keep the entry.
 - **Steps to reproduce:** 1. Check out `main`. 2. Run `npm run format`. 3. `git status` shows the files above as modified.
 - **Expected:** a clean `main` is already formatted, or `.claude/` is in `.prettierignore`.
 - **Severity:** low
-- **Status:** Open
+- **Status:** Fixed (small change, 2026-12-03)
 
 <!--
 ## BUG-001: <short title>

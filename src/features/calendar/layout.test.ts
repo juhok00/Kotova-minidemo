@@ -88,7 +88,15 @@ describe('monthStart, monthParam, shiftMonth', () => {
   });
 
   it('AC7: invalid values fall back to the first day of the fallback month', () => {
-    for (const value of ['2026-13', '2026-00', 'abc', '2026-6', '2026-06-01', undefined, ['2026-06']]) {
+    for (const value of [
+      '2026-13',
+      '2026-00',
+      'abc',
+      '2026-6',
+      '2026-06-01',
+      undefined,
+      ['2026-06'],
+    ]) {
       const first = monthStart(value, fallback);
       expect(helsinkiDateInput(first)).toBe('2026-12-01');
       expect(isHelsinkiMidnight(first)).toBe(true);
@@ -166,10 +174,7 @@ describe('layoutDay', () => {
   });
 
   it('AC3: clips items crossing 07:00 and 22:00 to the window', () => {
-    const placed = layoutDay(
-      [item(DAY, '05:00', '08:00'), item(DAY, '21:00', '23:30')],
-      noon(DAY),
-    );
+    const placed = layoutDay([item(DAY, '05:00', '08:00'), item(DAY, '21:00', '23:30')], noon(DAY));
     const early = placed.find((p) => p.topPercent === 0);
     expect(early?.heightPercent).toBeCloseTo(pct(1));
     const late = placed.find((p) => p.topPercent > 50);
@@ -194,10 +199,7 @@ describe('layoutDay', () => {
   });
 
   it('AC3: two overlapping items get half width in different lanes', () => {
-    const placed = layoutDay(
-      [item(DAY, '08:00', '10:00'), item(DAY, '09:00', '11:00')],
-      noon(DAY),
-    );
+    const placed = layoutDay([item(DAY, '08:00', '10:00'), item(DAY, '09:00', '11:00')], noon(DAY));
     expect(placed.map((p) => p.widthPercent)).toEqual([50, 50]);
     expect(placed.map((p) => p.leftPercent).sort((a, b) => a - b)).toEqual([0, 50]);
   });
@@ -226,7 +228,9 @@ describe('layoutDay', () => {
       noon(DAY),
     );
     const widthAt = (hoursFrom7: number) =>
-      placed.filter((p) => Math.abs(p.topPercent - pct(hoursFrom7)) < 0.001).map((p) => p.widthPercent);
+      placed
+        .filter((p) => Math.abs(p.topPercent - pct(hoursFrom7)) < 0.001)
+        .map((p) => p.widthPercent);
     expect(widthAt(1)).toEqual([100]);
     expect(widthAt(3)).toEqual([100]);
     expect(widthAt(6)).toEqual([50]);

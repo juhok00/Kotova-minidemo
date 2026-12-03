@@ -38,6 +38,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Reference the 
 - The supervisor role is shown as "Työvuorosuunnittelija" in the UI (#006).
 
 ### Fixed
+- `npm run format` no longer rewrites the Claude workflow files under `.claude/` or the HTML mockups; the last unformatted source files are formatted (BUG-001).
 - After the right demo access code the address bar now shows `/kirjaudu` instead of staying at `/` (BUG-004).
 - Calendar hover card lines no longer use their text as the React key, and a calendar column that is both today and the selected day gets one background instead of two (#010).
 - The events page no longer treats made-up filter values such as `toString` as a filter (#009, BUG-005).
