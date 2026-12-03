@@ -252,3 +252,22 @@ describe('rankCandidates on toWorkerData output', () => {
     expect(result.eligible.map((c) => c.workerId)).toEqual(['aino']);
   });
 });
+
+describe('AC5 (plan 012): buildMatchRequest passes the regular cleaner', () => {
+  it('AC5: the regular cleaner id and recurrence reach the match request', () => {
+    const match = buildMatchRequest(
+      requestDetail({
+        regularCleaner: { workerId: 'maija', name: 'Maija Korhonen', recurrence: 'biweekly' },
+      }),
+      NOW,
+    );
+
+    expect(match.regularCleaner).toEqual({ workerId: 'maija', recurrence: 'biweekly' });
+  });
+
+  it('AC5: no regular cleaner gives null', () => {
+    expect(
+      buildMatchRequest(requestDetail({ regularCleaner: null }), NOW).regularCleaner,
+    ).toBeNull();
+  });
+});

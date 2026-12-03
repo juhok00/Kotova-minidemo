@@ -256,10 +256,65 @@ for manual checks can be sent as "Kotiasiakas".
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->
+Agreed lighter process: pure logic (Vitest) and the pgTAP checks the plan lists. UI-only
+criteria (AC6 to AC9, the hover in AC13, the sidebar layout in AC16) were checked by hand at the
+checkpoint; AC10 is the review and the check run.
+
+`src/features/matching/regular-cleaner.test.ts`:
+- AC1: own visit wins over site visits that start earlier.
+- AC1: no own visit: the site visit with the earliest `starts_on` wins, whatever the input order.
+- AC1: equal `starts_on`: the lowest id wins.
+- AC1: no own visit and no site visits gives null.
+- AC1: `regularCleanerFromRows` reads the same rule from database rows (name, recurrence).
+- AC7 (text part): `regularCleanerText` gives "<name>, <recurrence label>" for the monthly label.
+- AC2/AC3 (texts): `regularCleanerLine` for eligible and near-match, all three recurrences.
+
+`src/features/matching/rank-regular.test.ts`:
+- AC2: the regular cleaner with the lowest score is first in `eligible`; first line is
+  "Vakiosiivooja: <label>, aina ensimmäisenä" for each of the three recurrences.
+- AC2: the other eligible cleaners keep the order they have without the rule; scores and
+  `scoreParts` of every candidate are identical to the run without the rule.
+- AC3: regular cleaner as an overridable near-match with more violations than another
+  overridable near-match is first in that group; the line follows the violation lines.
+- AC3: regular cleaner blocked: overridable near-matches still come first, the regular cleaner
+  is first among the blocked ones.
+- AC4: `regularCleaner` null and an unknown worker id give the same result as an absent field
+  (the fixture request, as before 012).
+
+`src/features/assignment/context.test.ts` (added cases):
+- AC5: `regularCleaner` from `RequestDetail` reaches `MatchRequest.regularCleaner` (id and
+  recurrence); null when the detail has none.
+
+`src/features/matching/basic-skills.test.ts`:
+- AC11: `TASK_SKILLS` maps every task to the skill in AC11 (a mapping, so a behaviour of
+  `requiredSkillsForTasks`); a home request with every home task and window washing requires only perus.
+- AC11: `SKILLS` contains neither `ikkunat` nor `kosteat_tilat`.
+
+`src/features/matching/scoring-012.test.ts`:
+- AC15: familiarity points for 0, 1, 2, 3, 4 and 6 visits in each urgency tier equal
+  `round(weight * min(visits, 4) / 4)`; text starts with "Kohde tuttu" and gives the count.
+  (Written first as "every text starts with Kohde tuttu"; with 0 visits the text is "Kohde ei
+  tuttu", which is a sensible reading of the AC, so the 0-visit case checks that instead. Not a bug.)
+- AC14: fairness label is "vapaata työaikaa"; text gives hours used before the shift, contract
+  hours and the free share; reserve volunteer and zero-hour texts say why there are no points.
+
+`src/features/supervisor/sidebar.test.ts`:
+- AC16: `isSidebarCollapsed` is true only for "collapsed" (undefined, "", "open", other values false).
+
+pgTAP `supabase/tests/10_basic_skills.test.sql`:
+- AC11: `allowed_skills()` equals exactly perus, lattiat, keittio, desinfiointi (also in 09).
+- AC11: after `reset_demo()` no worker has `ikkunat` or `kosteat_tilat`; every worker has `perus`.
+- AC11: writing `ikkunat` to a worker's skills is rejected.
+- AC12: existing scenario tests (Vitest and pgTAP 05) cover the scenario winners.
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| `rank-regular.test.ts` AC2 (three recurrences, others keep order) | `rank.ts`: eligible sorted with `compareStable` only (regular-first step removed) | Yes, 4 AC2 tests failed (regular not first) | Yes, `git diff --exit-code` clean, tests pass again |
+| `rank-regular.test.ts` AC3 (overridable and blocked group) | `rank.ts`: `compareNearMatches(null)` (regular-first step in the near-match sort dropped) | Yes, both AC3 tests failed (order by violations instead) | Yes |
+| `regular-cleaner.test.ts` AC1 own visit wins, rows | `regular.ts`: `pickRegularCleaner` ignores `ownVisit` | Yes, 2 tests failed (earliest site visit picked) | Yes |
+| `scoring-012.test.ts` AC15 (1 to 3 visits, all tiers) | `scoring.ts`: familiarity share all or nothing (`pastVisits > 0 ? 1 : 0`) | Yes, the 1, 2, 3 visit cases failed in every tier | Yes |
+| `basic-skills.test.ts` AC11 mapping and home request | `tasks.ts`: `ikkunanpesu` mapped to `lattiat` | Yes, mapping test and the perus-only home request failed | Yes |
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
