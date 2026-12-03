@@ -261,10 +261,55 @@ page. The "ei sopivaa" scenario is the Palvelutalo Esimerkki request in Jono.
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->
+Unit tests only (lighter process); AC4, AC5, AC7 to AC15 stay manual, as in the test plan.
+
+`src/shared/navigation/returnPath.test.ts`
+- AC1: accepts the calendar URL with `kuukausi`, `siivooja` (uuid) and `paiva`, and `/tyonjohto/siivoojat`.
+- AC1: rejects each listed input: `undefined`, an array, `''`, `/tyonjohto`, `/tyonjohtoX/a`,
+  `/asiakas`, `https://evil.example/tyonjohto/`, `//evil.example`, `/tyonjohto//evil.example`,
+  `/tyonjohto/../asiakas`, `/tyonjohto/a\b`, `/tyonjohto/a#x`, `/tyonjohto/a b`.
+- AC1 edge: a valid path of exactly 300 characters is accepted, 301 characters is rejected.
+- AC1 edge: an encoded `%2F%2F` inside the query value is accepted (data, not a path).
+- AC1 edge: non-string values (number, object) give `null`.
+- AC2: href without a query gets `?paluu=`, href with a query gets `&paluu=`; `null` returns the href unchanged.
+- AC2: decoding the `paluu` value (via `URLSearchParams`) gives back the original path exactly,
+  including its own `?` and `&`.
+- AC3: "Takaisin kalenteriin" for `/tyonjohto/kalenteri` and `/tyonjohto/kalenteri?kuukausi=...`,
+  href is the path itself.
+- AC3: "Takaisin" for `/tyonjohto/siivoojat`, `/tyonjohto/kalenterit` and `/tyonjohto/testikalenteri`.
+- AC3: `null` gives `{ href: '/tyonjohto', label: 'Takaisin jonoon' }`.
+
+`src/features/assignment/rules.test.ts` (added cases)
+- AC6: `assignedPath`, `rejectedPath`, `failedPath` without a return path have no `paluu`.
+- AC6: each with a return path adds `paluu`, which decodes back to the path; the other query
+  values (`virhe` code, override flag) are kept.
+
+`src/features/matching/rank.test.ts` (added cases)
+- AC16: site requires none: every candidate and near-match has `metQualifications` `[]`.
+- AC16: site requires two, cleaner holds only one: `metQualifications` lists only that one
+  (the cleaner is a near-match or excluded, depending on how missing qualifications are handled).
+
+Added after the first mutation run: AC1 edge "a double slash without a dot" (`/tyonjohto//kalenteri`).
+The listed `/tyonjohto//evil.example` is already rejected by the dot rule, so it could not prove
+the separate `//` check (mutation M2 survived until this case was added).
+- AC16: cleaner holds both, plus an extra one not required: list has exactly the required ones,
+  in the site's order (not the cleaner's order).
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| AC1 rejects (parent segment) | M1: allow `.` in the path part of the pattern | Yes | Yes |
+| AC1 rejects (double slash without a dot) | M2: remove the `//` check | Yes (after adding the case; survived before) | Yes |
+| AC1 rejects (`/tyonjohto`, `/tyonjohtoX/a`) | M3: loosen the prefix to `/tyonjohto` | Yes | Yes |
+| AC1 300 vs 301 characters | M4: `>` to `>=` on the length check | Yes | Yes |
+| AC2 href with a query uses `&` | M5: always use `?` | Yes | Yes |
+| AC2 round trip and exact hrefs | M6: drop `encodeURIComponent` | Yes | Yes |
+| AC3 `/tyonjohto/kalenterit` is not a calendar | M7: `startsWith(CALENDAR_PATH)` | Yes | Yes |
+| AC6 assignedPath adds paluu | M8: pass `null` instead of the return path | Yes | Yes |
+| AC6 failedPath adds paluu | M9: pass `null` instead of the return path | Yes | Yes |
+| AC6 rejectedPath adds paluu | M10: pass `null` instead of the return path | Yes | Yes |
+| AC16 empty when none required; only required ones | M11: `metQualifications` = all of the worker's qualifications | Yes | Yes |
+| AC16 site's order | M12: filter the worker's list instead of the site's | Yes | Yes |
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
