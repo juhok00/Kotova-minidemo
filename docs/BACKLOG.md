@@ -3,6 +3,31 @@
 Ideas and requests that are outside the plan they came up in. Each becomes its own plan
 (`/plan`) when picked up. Add new entries at the top.
 
+MY ADDITIONS:
+- check out the different "Tehtävät" so that they make sense, do research.
+- in the client view when making a change the "Peruuta" button to appear on the top left and change it to "Takaisin", if there are changes made then ask to confirm (they will lose their modifications).
+- also there needs to be an information button that has explanations of the features and how it works
+
+## FIRST: "Takaisin" goes back to where the user came from
+- **Raised:** 2026-12-02, at the #009 checkpoint. Do first when work continues.
+- **Problem:** opening a booking or request from Kalenteri or Testikalenteri and pressing
+  "Takaisin jonoon" goes to Jono, not back to the calendar (and week or month) the user came
+  from.
+- **Proposed fix:** calendar links carry where they came from, for example
+  `/tyonjohto/varaukset/<id>?paluu=<encoded path with query>`; the booking and request pages
+  validate it (only paths under `/tyonjohto/`, so it cannot become an open redirect) and show
+  "Takaisin kalenteriin" (or "Takaisin jonoon" when it is missing). Rejected: `history.back()`
+  (breaks when the page was opened directly or in a new tab, and needs client JavaScript).
+
+## FIRST: Testikalenteri fits the screen without page scrolling
+- **Raised:** 2026-12-02, at the #009 checkpoint. Do right after the entry above.
+- **Problem:** opening a week makes the whole page tall and scrollable; the user wants the month
+  to stay on one screen.
+- **Proposed fix:** the page is a full-height column (`h-screen`, flex); the closed weeks shrink
+  to compact rows, and the open week takes the remaining height, with the hour grid scrolling
+  inside it (07:00 to 22:00 in the space left, or scrolled to the first shift). Check on a
+  laptop-size window and on a phone width.
+
 ## Profile pages for sites, customers and cleaners, with messaging
 - **Raised:** 2026-12-02, while choosing layout D
 - **What:** every site, customer and cleaner has its own information page (contact details,
