@@ -1,6 +1,6 @@
 # 013: Propose times, the regular cleaner's free times, skipping a visit, changing the regular cleaner
 
-**Status:** Approved <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
+**Status:** Done <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/013-regular-visit-requests
 
 ## Goal
@@ -425,5 +425,25 @@ After the last DB mutation the migration was restored, `git diff` was clean and 
 reset to the committed migrations before the final runs.
 
 ## Review
+Reviewed 2026-12-03 in a separate session (lightweight review: blockers and real bugs, minimal
+nits). Full diff `62339e6..486bd2c` read against the plan. Ran myself: lint, typecheck, `npm test`
+(471 passed), `npm run build` (ok), `npm run db:test` (466 pgTAP, PASS). Re-ran the
+`planReassignment` "move everything" mutation: 2 tests failed as recorded, restored,
+`git diff --exit-code` clean.
+
+- AC1 to AC13 are implemented as planned and covered by Vitest or pgTAP; the deviations are
+  listed and justified; the migration's `seed_demo` differs from 012's only in the truncate list;
+  every new RPC is `security definer` with `search_path = ''`, revoked from `public, anon`;
+  customers get no `slot_offers` rows and only first names through the two read functions.
+- [nit] src/app/tyonjohto/varaukset/[id]/page.tsx:46: the cleaner list and the action's
+  `same_worker` check use the site's regular cleaner (012 per-site rule), not this visit's own
+  `worker_id`; on a site with two visits by different cleaners the visit's own cleaner could be
+  offered (the RPC then answers `same_worker`, so nothing breaks) → compare with the visit's
+  `worker_id` when a site can have several visits.
+- [nit] supabase/migrations/20261202000004_exceptions.sql:125: rejecting an `awaiting_customer`
+  request leaves its `slot_offers` rows behind (hidden, since `my_slot_offers()` filters by
+  status) → delete the offers in the reject RPC when it is next touched.
+
+**Verdict: Approved**
 
 ## Fix log
