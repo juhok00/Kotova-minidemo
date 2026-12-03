@@ -10,6 +10,7 @@ MY ADDITIONS:
 - also there needs to be an information button that has explanations of the features and how it works
 
 ## Customers can request a cancellation
+- **Status:** open. Related: skipping single dates of a regular visit (regular cleaner entry).
 - **Raised:** 2026-12-03, by the user at the plan 011 checkpoint: "The home client should be
   able to request a cancellation for an appointment."
 - **Why:** customers can only move a cleaning or change its scope today; skipping one visit (for
@@ -82,6 +83,11 @@ MY ADDITIONS:
   a cleaner role and view (shares ground with the invites entry below).
 
 ## Regular cleaner per site (vakiosiivooja) and recurring bookings
+- **Status (2026-12-03):** partly done. #011 delivered the recurring visits (table
+  `regular_visits`, the generator, household visits in the seed, the "vakiokäynti" labels; every
+  4 weeks instead of monthly; no skip table). Point 2 below (regular cleaner first) and showing
+  the regular cleaner to the supervisor are plan 012. Points 3 to 5, skipping single dates and
+  the open questions are still open.
 - **Raised:** 2026-12-02, at the #006 checkpoint. The user rates this **very important**: the
   regular cleaner must always come first in the suggestions.
 - **Why:** customers, especially households, want the same cleaner every time: they know the
@@ -141,8 +147,8 @@ MY ADDITIONS:
   "i" breakdown, matching tests and the seed scenario expectations.
 
 ## Home cleaning customers alongside business sites
-- **Raised:** 2026-12-02, at the #005 checkpoint. Superseded by the decided entry
-  "Home cleaning: service types, tasks and customers" at the top.
+- **Status:** done in #011 (superseded by "Home cleaning: service types, tasks and customers").
+- **Raised:** 2026-12-02, at the #005 checkpoint.
 - **What:** the company focuses on ordinary home cleaning (kotisiivous), so the demo should have
   private home customers and home cleaning tasks, while keeping the current business and
   industrial sites as an option.

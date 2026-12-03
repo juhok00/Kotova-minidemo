@@ -3,125 +3,135 @@
 **Status:** Draft <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/012-regular-cleaner-first
 
-> **To be rewritten when picked up (2026-12-03).** Plan 011 (`011-home-cleaning.md`) now
-> delivers the data side of this draft: the `regular_visits` table, the generator, the seed with
-> household regular visits, recurrence labels and the "vakiokäynti" display, with recurrence
-> "every 4 weeks" instead of "first weekday of the month". What stays for this plan: the
-> ordering rule (an eligible regular cleaner first, with the "Vakiosiivooja (...)" line; first
-> among near-matches otherwise), the regular cleaner shown on the booking and request pages and
-> in Siivoojat. (Showing the customer the weekday and time also moved to 011.) The
-> sections below are the earlier draft, kept for reference.
-
 ## Goal
-Regular customers have recurring visits (viikoittain, joka toinen viikko, kuukausittain) with a
-fixed regular cleaner (vakiosiivooja). The visits are in the demo data and show in the calendars
-and booking pages as "Vakiokäynti (viikoittain)", and when a change request concerns a site with
-a regular cleaner, that cleaner always comes first in the suggestions if they can do it.
+Home customers want the same cleaner every time. When a change request concerns a site with a
+regular visit, the site's regular cleaner (vakiosiivooja) is always suggested first if they can
+do it, and the supervisor sees who the regular cleaner is on the booking and request pages and
+in Siivoojat. Builds on plan 011, which added `regular_visits`, the generator and the seed.
 
 ## Scope
-- **Data model (new migration `20261202000006_regular_visits.sql`):**
-  - table `regular_visits`: site, worker (the regular cleaner), `recurrence` ('weekly' |
-    'biweekly' | 'monthly'), ISO weekday, start time (Helsinki), duration, tasks, `starts_on`,
-    `active`;
-  - `bookings.regular_visit_id` (nullable): which agreement a booking was generated from;
-  - RLS: supervisors read `regular_visits`; customers do not (it names the cleaner);
-  - a SQL function generates the bookings and shifts of an agreement for a date range:
-    weekly = every week on that weekday; biweekly = every second week counted from `starts_on`;
-    monthly = the first such weekday of each month.
-- **Seed (`seed_demo` replaced):** four agreements, generated from 4 weeks back to 5 weeks ahead,
-  chosen so that the four scenarios behave exactly as before:
-  - Ravintola Esimerkki, keittiö: Aino Laine, viikoittain, the weekday of today, 9.00 to 12.00
-    (keittiösiivous, perussiivous); it replaces the two one-off past visits that the seed has
-    today, so "kohde tuttu" stays;
-  - Esimerkki Oy:n toimisto: Sanna Koski, joka toinen viikko, 19.00 to 21.00 on the weekday of
-    D+3 (never the scenario 2 day);
-  - Palvelutalo Esimerkki: Hanna Lehto, kuukausittain, first Tuesday of the month, 7.00 to 9.00;
-  - Ravintola Esimerkki Itä, keittiö: Mikko Virta, viikoittain, Monday 15.00 to 17.00.
-- **Regular cleaner first (matching):** `MatchRequest.regularWorkerId`. In `rankCandidates`,
-  when the regular cleaner is eligible they are placed first, whatever their score, with the
-  first explanation line "Vakiosiivooja (viikoittain)"; when they are a near-match they are first
-  among the near-matches with the same line. Scores and the "i" breakdown are unchanged (the
-  rule is an ordering rule, explained in the line, not hidden in points).
-- **Where it shows:**
-  - calendars: generated shifts are a "Vakiokäynti" block (teal, own legend item), subtitle
-    "Vakiokäynti (viikoittain)" (or "joka toinen viikko", "kuukausittain"); the hover card adds
-    the line;
-  - booking page: "Vakiokäynti: viikoittain, ma klo 9.00, vakiosiivooja Aino Laine";
-  - request page: "Vakiosiivooja: Aino Laine (viikoittain)" in the details;
-  - Siivoojat page: a "Vakiokäynnit" column with the number of agreements.
+- **Who is the regular cleaner.** For a booking: the cleaner of the booking's own regular visit
+  (`bookings.regular_visit_id`); for a one-off booking at a site that has regular visits (for
+  example the Kertasiivous at a home), the cleaner of that site's regular visit. When a site has
+  several visits with different cleaners, the visit with the earliest `starts_on` (then the
+  lowest id) wins, so the choice is deterministic. Business sites in the seed have no regular
+  visits, so nothing changes for them.
+- **Ordering rule in `rankCandidates`** (pure matching, no new points):
+  - when the regular cleaner is eligible, they are first in the eligible list whatever their
+    score, with the first explanation line "Vakiosiivooja: <recurrence label>, aina
+    ensimmäisenä" (for example "Vakiosiivooja: joka toinen viikko, aina ensimmäisenä");
+  - when the regular cleaner is a near-match, they are first within their own group
+    ("Voidaan määrätä poikkeuksena" or "Ei voida määrätä"), with the line
+    "Vakiosiivooja: <recurrence label>" after the problems;
+  - everyone else keeps today's order; points and the "i" breakdown are unchanged (the rule is
+    explained in the line, not hidden in points).
+- **Supervisor pages:**
+  - booking page (`/tyonjohto/varaukset/[id]`): a row "Vakiosiivooja" with the name and
+    recurrence, for example "Maija Korhonen (viikoittain)", or "Ei vakiosiivoojaa";
+  - request page (`/tyonjohto/pyynnot/[id]`): the same row in the details;
+  - Siivoojat: a column "Vakiokäynnit" with the number of regular visits the cleaner has, and
+    "ei" when none (like the "Pätevyydet" column).
+- Customers see nothing new: the regular cleaner is supervisor-only, as all cleaner data.
 
 ## Out of scope
-- Creating, editing, pausing or ending agreements in the UI; skipping single dates.
-- Suggesting times near the regular cleaner's visit to the customer (backlog).
 - Showing the regular cleaner to the customer (privacy rule stays; backlog open question).
-- A scoring weight for regular cleaners (the ordering rule replaces it).
+- Offering the regular cleaner's free times when they are busy, "Lisäsiivous" requests,
+  travel-aware suggestions (backlog points 3 to 5).
+- Creating, editing or ending regular visits in the UI; skipping single dates; what happens when
+  the regular cleaner leaves.
+- Any database change: no migration, the seed stays as in 011.
+- Customer cancellation requests (own backlog entry).
 
 ## Approach
-- Generation lives in SQL (same place as the seed), so `reset_demo()` rebuilds the regular
-  bookings relative to now like every other row. Monthly uses "first <weekday> of the month",
-  which is simple and explainable; rejected: same day-of-month (falls on weekends for weekday-only
-  cleaners).
-- Seed safety: the chosen times never overlap the scenario shifts of the same cleaner (the
-  exclusion constraint would stop the reset), and none of the scenario facts in
-  `05_seed_scenarios.test.sql` change; the pgTAP tests prove it.
-- Matching stays pure: `buildMatchRequest` reads the site's regular cleaner from `RequestDetail`
-  (`site.regularWorker`), loaded by `getRequestDetail` / `getOpenRequestDetails` from
-  `regular_visits`.
-- Calendar: the shift query also selects `booking.regular_visit_id` and the agreement's
-  recurrence; tone `regular`.
+- **Data:** no migration. `regular_visits` is already readable by supervisors only (RLS from
+  011). The supervisor queries embed it through `sites`:
+  `site:sites(..., regular_visits(worker_id, recurrence, starts_on, id, worker:workers(name)))`,
+  and the booking's own `regular_visit:regular_visits(worker_id, recurrence, ...)` (already
+  partly selected for the schedule). A small pure function picks the regular cleaner from those
+  rows by the rule in Scope.
+- **Where the rule lives:** the choice of the regular cleaner is pure TypeScript in
+  `features/matching` (`pickRegularCleaner(ownVisit, siteVisits)`), so it is unit-testable and
+  shared by the booking and request queries.
+- **Matching input:** `MatchRequest.regularCleaner?: { workerId: string; recurrence: Recurrence }
+  | null`. Optional, so existing callers and test fixtures mean "no regular cleaner".
+  `buildMatchRequest` fills it from `RequestDetail.regularCleaner`.
+- **Ranking:** `rankCandidates` sorts the eligible list with the regular cleaner first, then by
+  `compareStable` as today; near-matches keep `canOverride` first (so the two groups do not
+  change), then the regular cleaner, then fewer violations, then score. The explanation line is
+  added in `rankCandidates` (it knows the request), not in `candidateLines`.
+- **Siivoojat counts:** a supervisor query counts `regular_visits` per `worker_id`; the page
+  passes the counts to `CleanerTable`.
+
+Rejected: a large score bonus for the regular cleaner (still loses to a high fairness or reserve
+score in some cases and is harder to explain); the regular cleaner of the booking's own visit
+only (a home's one-off cleaning would not get its regular cleaner first, which is what a
+household expects).
 
 ## Files to touch
-- `supabase/migrations/20261202000006_regular_visits.sql`, `src/shared/supabase/database.types.ts`
-  (regenerated).
-- `src/features/matching/`: `types.ts` (`regularWorkerId`, recurrence labels), `rank.ts`
-  (ordering rule), `explain.ts` (line), `index.ts`.
-- `src/features/change-requests/`: `queries.ts` and `types.ts` (`site.regularWorker`),
-  `components/RequestDetails.tsx`.
-- `src/features/assignment/context.ts` (`buildMatchRequest`).
-- `src/features/calendar/`: `queries.ts`, `layout.ts` (tone), `components/CalendarBlock.tsx`,
-  `components/CalendarLegend.tsx`.
-- `src/features/bookings/`: `queries.ts`, `components/BookingDetails.tsx`.
-- `src/features/cleaners/`: overview count and table column.
-- `CHANGELOG.md`, `docs/BACKLOG.md` (mark the regular cleaner entry partly done).
+- `src/features/matching/`: `types.ts` (`MatchRequest.regularCleaner`), `rank.ts` (ordering and
+  line), `services.ts` or a new `regular.ts` (`pickRegularCleaner`, the line text), `index.ts`
+- `src/features/change-requests/`: `types.ts` (`RequestDetail.regularCleaner`), `queries.ts`,
+  `components/RequestDetails.tsx`
+- `src/features/assignment/context.ts` (`buildMatchRequest`)
+- `src/features/bookings/`: `queries.ts` (`BookingDetail.regularCleaner`),
+  `components/BookingDetails.tsx`
+- `src/features/cleaners/`: `components/CleanerTable.tsx`, a count query (in `assignment` or
+  `cleaners`), `src/app/tyonjohto/siivoojat/page.tsx`
+- `CHANGELOG.md`, `docs/BACKLOG.md` (regular cleaner entry: point 2 done)
 
 ## Acceptance criteria
-1. AC1: After a reset there are four agreements as listed, and their bookings exist with
-   `regular_visit_id` and an active shift for the regular cleaner: weekly every 7 days,
-   biweekly every 14 days from `starts_on`, monthly on the first given weekday of each month,
-   from 4 weeks back to 5 weeks ahead, at the right Helsinki times across a DST change.
-2. AC2: The four scenarios behave as before: the existing pgTAP scenario tests pass unchanged,
-   and the scenario rankings (Aino first in 1, Sanna first in 2, Laura first in 3, nobody in 4)
-   still hold.
-3. AC3: Customers cannot read `regular_visits` (RLS); supervisors can.
-4. AC4: `rankCandidates` with `regularWorkerId` set: an eligible regular cleaner is first even
-   with a lower score than others, with "Vakiosiivooja (...)" as the first explanation line; the
-   rest keep score order; a regular cleaner who is a near-match is first among near-matches;
-   with `regularWorkerId` null the result is exactly as before.
-5. AC5: In scenario 1 (kitchen, Aino the regular cleaner) Aino is first with the
-   "Vakiosiivooja (viikoittain)" line.
-6. AC6: Kalenteri and Testikalenteri show the generated visits as "Vakiokäynti" blocks with the
-   recurrence in the subtitle and hover card; the legend has "Vakiokäynti".
-7. AC7: The booking page of a generated booking shows the recurrence, weekday and time and the
-   regular cleaner; the request page shows "Vakiosiivooja: <nimi> (<toistuvuus>)" when the site
-   has one; Siivoojat shows each cleaner's number of agreements.
-8. AC8: All new text Finnish, no emojis; the smoke test still passes.
+1. AC1: `pickRegularCleaner` returns the booking's own visit's cleaner when there is one; with no
+   own visit, the cleaner of the site's visit with the earliest `starts_on` (ties: lowest id);
+   null when the site has no visits.
+2. AC2: With `regularCleaner` set and that cleaner eligible, the cleaner is first in `eligible`
+   even when another eligible cleaner has a higher score, and their explanation starts with
+   "Vakiosiivooja: <recurrence label>, aina ensimmäisenä" (all three recurrence labels). The
+   others keep the order they would have without the rule. Scores and `scoreParts` are the same
+   as without the rule.
+3. AC3: With `regularCleaner` set and that cleaner a near-match, they are first among the
+   near-matches with the same `canOverride` value; the overridable group still comes before the
+   blocked group; their explanation has "Vakiosiivooja: <recurrence label>" right after the
+   violation lines.
+4. AC4: With `regularCleaner` null or absent, or naming a cleaner who is not in the worker list,
+   `rankCandidates` returns exactly what it returns today (the existing rank and scenario tests
+   pass unchanged).
+5. AC5: `buildMatchRequest` passes `RequestDetail.regularCleaner` (id and recurrence) into
+   `MatchRequest.regularCleaner`, and null when there is none.
+6. AC6: In the seed, a request on a home booking ranks that home's regular cleaner first when
+   they fit (checked manually at the checkpoint, for example a move of Liisa Virtanen's Tuesday
+   visit: Maija Korhonen first with the Vakiosiivooja line).
+7. AC7: The supervisor booking and request pages show "Vakiosiivooja: <name> (<recurrence
+   label>)" for a home with a regular visit (also on its one-off bookings) and
+   "Ei vakiosiivoojaa" for a business site.
+8. AC8: Siivoojat has a "Vakiokäynnit" column: Maija Korhonen 3, Ville Nieminen 3, Hanna Lehto
+   1, Elina Harju 1, everyone else "ei".
+9. AC9: Customers see no regular cleaner anywhere (customer pages unchanged; the customer
+   queries do not select `regular_visits`).
+10. AC10: All new UI text is Finnish, no emojis; lint, typecheck, unit tests, pgTAP and the
+    build pass.
 
 ## Test plan
 | AC | Test type | Edge cases |
 |----|-----------|------------|
-| AC1, AC2, AC3 | pgTAP (new `08_regular_visits.test.sql`; existing 05 unchanged) | biweekly parity, month starting on the weekday, DST week, customer select |
-| AC4, AC5 | unit (`rankCandidates`) | regular not eligible, regular already first by score, null |
-| AC6, AC7 | manual at the checkpoint; E2E optional | |
-| AC8 | review + smoke test | |
+| AC1 | unit | own visit wins over site visits; several site visits with different `starts_on`; equal `starts_on`; no visits |
+| AC2 | unit (`rank.test.ts` style, fixtures from `__tests__/fixtures.ts`) | regular cleaner with the lowest score; each recurrence label; scores unchanged |
+| AC3 | unit | regular cleaner overridable vs blocked; another near-match with fewer violations |
+| AC4 | unit + existing tests unchanged | null, absent, unknown worker id |
+| AC5 | unit (`context.test.ts`) | with and without a regular cleaner |
+| AC6, AC7, AC8, AC9 | manual at the checkpoint | home one-off booking; business site |
+| AC10 | review | |
+
+Mutation checks (core logic only): remove the regular-first step in the eligible sort; drop the
+regular-first step in the near-match sort; make `pickRegularCleaner` ignore the own visit.
 
 ## Risks & open questions
-- A wrong generated time could overlap a scenario shift and stop `reset_demo()` with an
-  exclusion error; the pgTAP reset test catches it, and the times are picked away from scenario
-  hours.
-- More shifts change cleaners' week hours, which could shift fairness scores; scenario facts are
-  re-checked by the existing tests.
-- The hosted database needs `npx supabase db push --remote` and "Palauta demodata" after the
-  merge.
+- **Per site vs per booking (decision for the user):** the plan uses the site's regular cleaner
+  also for one-off bookings at that site. If the user wants only the booking's own visit, AC1
+  and AC7 change.
+- **A blocked regular cleaner** (for example absent) is first only in "Ei voida määrätä", so
+  the supervisor sees why someone else is suggested; it never jumps above assignable cleaners.
+- **Scenario drift:** none expected, the four scenarios are on business sites without regular
+  visits; the existing scenario tests guard it.
 
 ---
 <!-- Sections below are filled in by later phases. -->
