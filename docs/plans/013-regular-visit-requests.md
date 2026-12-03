@@ -361,10 +361,68 @@ vakiosiivooja"), customer `/asiakas` ("Valitse uusi aika", "Mikään ajoista ei 
 **Existing tests changed:** none.
 
 ## Test cases
+Written from the acceptance criteria before reading the implementation.
+
+**Vitest**
+- AC1 `findWorkerSlots`: nearest slots first, earlier wins a tie; every slot has `bestWorkerId = id`
+  and the requested duration; requested start never included; nothing before now + 2 h; a slot
+  where the worker is absent (but another cleaner fits) is skipped; unknown id gives [];
+  a worker who fits nowhere gives []; at most 3.
+- AC2 `proposalOptions`: regular cleaner's slots first, flagged regular; others without starts
+  already in the regular list; no regular cleaner gives an empty regular list and the plain
+  alternatives.
+- AC3 `pickOfferedSlots`: 1 and 3 ticks accepted (with worker and regular flag, sorted by start);
+  0, 4, a duplicate, an unknown start, a non-string give an error.
+- AC4 `planReassignment`: eligible booking in `move`; booking on an absence date in `keep` with
+  the absence text; started, cancelled and before-from-date bookings in neither list.
+- AC5 schema: `skip` accepted for a regular-visit booking with or without a note; rejected with
+  "Tätä varausta ei voi jättää väliin." for a one-off home booking and a business booking.
+
+**pgTAP (`supabase/tests/11_regular_visit_requests.test.sql`)**
+- AC6 `propose_slots`: 2 slots -> `awaiting_customer`, 2 offers, audit `proposed`; customer 42501;
+  0 slots, 4 slots, a past slot, a non-`new` request, a `skip` request -> error, nothing changed.
+- AC7 `choose_slot`: happy path (booking moved, old shift cancelled, new active shift for the
+  offer's worker, `approved`, audit `slot_chosen`); another customer, the supervisor, an unoffered
+  start, a request not `awaiting_customer` -> error, nothing changed.
+- AC8 `choose_slot` conflicts: overlapping active shift and overlapping absence each give
+  `slot_taken`, request `new`, offers deleted, audit `assign_conflict`, shifts and booking unchanged.
+- AC9 `decline_slots`: owner -> `new`, offers deleted, audit `slots_declined`; another customer
+  and the supervisor get an error.
+- AC10 customer reads no `slot_offers`; `my_slot_offers()` only own offers, first name only on
+  regular slots; `my_regular_cleaners()` only own sites, "Maija".
+- AC11 skip insert: regular-visit booking ok; one-off and business booking 23514; skip with a
+  requested start fails the check (23514).
+- AC12 `approve_skip`: happy path; move request, started booking -> error; customer 42501;
+  nothing changed.
+- AC13 `reassign_regular_visit`: moves listed future bookings, keeps an overlapping one with its
+  old shift, leaves before-date and unlisted bookings untouched, one audit row, customer 42501;
+  `nothing_movable` for an empty list and when all overlap, with nothing changed.
+
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| AC1 worker-slots: absent worker skipped; fits nowhere gives [] | `findWorkerSlots` ranks all workers and keeps a slot when any cleaner is eligible | Yes (2 tests) | Yes |
+| AC1 (note) | Only the predicate changed to "any eligible id": survives, because the search ranks only the one worker; equivalent mutation, not a test gap | n/a | Yes |
+| AC4 reassign: keep with "Poissa: loma"; unknown cleaner moves nothing | `planReassignment` moves every booking (`if (true)`) | Yes (2 tests) | Yes |
+| AC4 reassign: from-date | from-date filter removed | Yes (3 tests) | Yes |
+| AC4 reassign: started booking | `start > now` filter removed | Yes | Yes |
+| AC2 proposals: regular first, no duplicate starts | duplicate-start filter removed from `proposalOptions` | Yes | Yes |
+| AC3 pickOfferedSlots: more than three | upper bound removed | Yes | Yes |
+| AC3 pickOfferedSlots: duplicate | duplicate check removed | Yes | Yes |
+| AC5 skip schema: one-off and business booking | `!booking.schedule` check disabled | Yes (2 tests) | Yes |
+| AC13 unit: nothing_movable message | `nothing_movable` case removed from `reassignErrorMessage` | Yes | Yes |
+| AC8 pgTAP: absence gives slot_taken | `choose_slot` absence check replaced by `if false` | Yes (5 tests) | Yes, migration restored and `db reset` |
+| AC13 pgTAP: nothing_movable, nothing changed | `cardinality(v_moved) = 0` check replaced by `if false` | Yes (empty list, all-overlap, worker_id, audit) | Yes, `db reset` |
+| AC6 pgTAP: 4 slots refused | `propose_slots` accepts any count >= 1 | Yes | Yes, `db reset` |
+| AC11 pgTAP: skip only for regular visits | trigger skip check disabled | Yes (3 tests) | Yes, `db reset` |
+| AC12 pgTAP: move request is wrong_kind | `approve_skip` kind check disabled | Yes | Yes, `db reset` |
+| AC9 pgTAP: offers deleted on decline | delete of offers removed from `decline_slots` | Yes | Yes, `db reset` |
+| AC10 pgTAP: first name only on regular slots | `my_slot_offers()` returns the name on every slot | Yes | Yes, `db reset` |
+| AC7 pgTAP: booking moved to the slot | `choose_slot` no longer updates `bookings.during` | Yes | Yes, `db reset` |
+
+After the last DB mutation the migration was restored, `git diff` was clean and the local DB was
+reset to the committed migrations before the final runs.
 
 ## Review
 
