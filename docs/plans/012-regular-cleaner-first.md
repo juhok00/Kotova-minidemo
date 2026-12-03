@@ -1,6 +1,6 @@
 # 012: The regular cleaner first
 
-**Status:** Approved <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
+**Status:** Done <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/012-regular-cleaner-first
 
 ## Goal
@@ -318,6 +318,49 @@ pgTAP `supabase/tests/10_basic_skills.test.sql`:
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
+Reviewed `git diff 3224d35..HEAD` (implementation c12168a, tests 5ffa2e2), with the lighter
+process agreed with the user: blockers and real bugs only, few nits.
+
+Checks run in this session: `npm run lint`, `npm run typecheck`, `npm test` (36 files, 449
+passed), `npm run build` (passes), `npm run db:reset` then `npm run db:test` (10 files, 394
+passed). Mutation re-run: `rank.ts` eligible sort with `compareStable` only made the four AC2
+tests in `rank-regular.test.ts` fail, as recorded; restored, `git diff --exit-code` clean.
+
+What was verified against the code:
+- AC1 to AC5: `pickRegularCleaner` (own visit, then earliest `starts_on`, then lowest id);
+  `rankCandidates` adds the regular-first step only inside the eligible sort and after the
+  `canOverride` key in the near-match sort, so a blocked regular cleaner can never rise above an
+  overridable near-match, and the eligible and near-match lists never mix. Lines and scores as
+  specified; with null, absent or an unknown id the comparator is a no-op.
+  `buildMatchRequest` is the only place that builds a `MatchRequest`.
+- AC7, AC9, privacy: the new `regular_visits` embeds are only in `getBookingDetail` and
+  `getRequestDetail` (used only by `/tyonjohto/...` pages behind `requireRole('supervisor')`) and
+  `getRegularVisitCounts` (Siivoojat). The RLS policy on `regular_visits` is
+  `is_supervisor()`, so even a misuse would return no rows to a customer. Customer queries are
+  unchanged.
+- AC8: counts in the local seed are Maija Korhonen 3, Ville Nieminen 3, Hanna Lehto 1, Elina
+  Harju 1.
+- AC11, migration safety: `20261203000002_basic_skills.sql` first strips the two values from
+  existing workers (`array_remove`, only rows that have them), then narrows `allowed_skills()`;
+  the check constraint is not re-validated by `create or replace`, and the data is already
+  clean, so it runs on the hosted database with existing data. `seed_demo` differs from the 011
+  version only in the cleaners' skill arrays (checked with a diff of the two function bodies);
+  same signature, so grants are kept. No remaining `ikkunat` or `kosteat_tilat` in `src/` or in
+  later SQL.
+- AC13 to AC16: `ScoreBar` widths are the part points in percent, zero parts have no segment
+  but keep their legend item, legend order follows `scoreParts`; no UI text says
+  "Tasapuolisuus"; familiarity is `round(weight * min(visits, 4) / 4)`; the sidebar button has
+  `aria-expanded`, Finnish `aria-label`, cookie read on the server, sticky `h-dvh` aside.
+- Changelog entries match the delivered behaviour.
+
+Findings:
+- [nit] src/features/assignment/components/ScoreBar.tsx:61: the scope addition says segments
+  and legend items are keyboard-focusable, but the bar segments are hover-only (`aria-hidden`,
+  no `tabIndex`); keyboard and screen-reader users get the same details from the focusable
+  legend items, which is a reasonable choice → record it as a deviation in this plan next time
+  the file is touched, no code change needed.
+
+**Verdict: Approved**
 
 ## Fix log
 <!-- /fix: each finding and how it was resolved. -->
