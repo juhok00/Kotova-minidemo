@@ -1,5 +1,6 @@
 'use client';
 
+import { RETURN_PARAM } from '@/shared/navigation';
 import { overrideAssign } from '../actions';
 import { ReasonForm } from './ReasonForm';
 
@@ -8,10 +9,12 @@ export function OverrideForm({
   requestId,
   workerId,
   workerName,
+  returnPath,
 }: {
   requestId: string;
   workerId: string;
   workerName: string;
+  returnPath: string | null;
 }) {
   return (
     <ReasonForm
@@ -19,7 +22,7 @@ export function OverrideForm({
       label={`Poikkeuksen perustelu, ${workerName} (näkyy vain tapahtumalokissa)`}
       submitLabel={`Määrää poikkeuksena: ${workerName}`}
       pendingLabel="Määrätään..."
-      hidden={{ workerId }}
+      hidden={returnPath ? { workerId, [RETURN_PARAM]: returnPath } : { workerId }}
     />
   );
 }

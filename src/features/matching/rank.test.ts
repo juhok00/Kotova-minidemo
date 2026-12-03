@@ -296,3 +296,37 @@ describe('AC11: Finnish explanations', () => {
     }
   });
 });
+
+describe('010 AC16: metQualifications', () => {
+  const site = (requiredQualifications: MatchRequest['site']['requiredQualifications']) =>
+    request({ site: { id: 'S1', area: 'Keskusta', requiredQualifications } });
+
+  it('010 AC16: empty for everyone when the site requires none', () => {
+    const result = rankCandidates(site([]), [
+      worker({ id: 'ok', qualifications: ['hygieniapassi'] }),
+      worker({ id: 'near', availability: [], qualifications: ['turvallisuusselvitys'] }),
+    ]);
+    expect(result.eligible.map((c) => c.metQualifications)).toEqual([[]]);
+    expect(result.nearMatches.map((c) => c.metQualifications)).toEqual([[]]);
+  });
+
+  it('010 AC16: a near-match holding one of two required lists only that one', () => {
+    const req = site(['hygieniapassi', 'turvallisuusselvitys']);
+    expect(
+      find(req, [worker({ id: 'half', qualifications: ['turvallisuusselvitys'] })], 'half')
+        .metQualifications,
+    ).toEqual(['turvallisuusselvitys']);
+  });
+
+  it("010 AC16: only the required ones, in the site's order, extras left out", () => {
+    const req = site(['turvallisuusselvitys', 'hygieniapassi']);
+    const all = worker({
+      id: 'all',
+      qualifications: ['hygieniapassi', 'tyoturvallisuuskortti', 'turvallisuusselvitys'],
+    });
+    const result = rankCandidates(req, [all]);
+    expect(result.eligible.map((c) => c.metQualifications)).toEqual([
+      ['turvallisuusselvitys', 'hygieniapassi'],
+    ]);
+  });
+});

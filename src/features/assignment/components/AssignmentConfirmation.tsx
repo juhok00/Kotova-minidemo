@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { formatBookingTime, formatTasks } from '@/features/bookings';
 import type { RequestDetail } from '@/features/change-requests';
+import { BackLink } from '@/shared/ui';
 import { isSameWorker } from '../rules';
 
 type AssignmentConfirmationProps = {
@@ -10,6 +10,8 @@ type AssignmentConfirmationProps = {
   previousWorkerName: string | null;
   /** Assigned with a supervisor override. */
   override: boolean;
+  /** Validated page the supervisor came from, or null for the queue. */
+  returnPath: string | null;
 };
 
 /** What the assignment just changed, shown right after "Valitse" or an override. */
@@ -18,6 +20,7 @@ export function AssignmentConfirmation({
   previousWorkerId,
   previousWorkerName,
   override,
+  returnPath,
 }: AssignmentConfirmationProps) {
   const assigned = detail.currentWorker?.name ?? '';
   const sameWorker = isSameWorker(previousWorkerId, detail.currentWorker?.id ?? null);
@@ -51,9 +54,7 @@ export function AssignmentConfirmation({
         <li>Asiakas näkee pyynnön tilana &quot;Hyväksytty&quot;.</li>
         <li>Määräys kirjattiin tapahtumalokiin.</li>
       </ul>
-      <Link href="/tyonjohto" className="font-medium text-sky-800 underline">
-        Takaisin jonoon
-      </Link>
+      <BackLink returnPath={returnPath} />
     </section>
   );
 }

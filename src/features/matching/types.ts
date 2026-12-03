@@ -95,6 +95,8 @@ export type RankedCandidate = {
   /** Minutes in the ISO week of the new start, including the new range. */
   weekMinutes: number;
   inReserve: boolean;
+  /** The site's required qualifications this cleaner holds (shown as met, in green). */
+  metQualifications: Qualification[];
 };
 
 export type NearMatch = RankedCandidate & {

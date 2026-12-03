@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { withReturnPath } from '@/shared/navigation';
 import type { PlacedItem } from '../layout';
 
 const TONES: Readonly<Record<PlacedItem['tone'], string>> = {
@@ -12,9 +13,20 @@ const TONES: Readonly<Record<PlacedItem['tone'], string>> = {
 /**
  * One block in the week grid. Hovering or focusing it shows a card with the details; the card's
  * text is also part of the block, so screen readers get it without hovering. Blocks in the last
- * columns open their card to the left so it stays on screen.
+ * columns open their card to the left, and with `openUpwards` above the block, so it stays visible.
  */
-export function CalendarBlock({ item, alignRight }: { item: PlacedItem; alignRight: boolean }) {
+export function CalendarBlock({
+  item,
+  alignRight,
+  openUpwards = false,
+  returnPath,
+}: {
+  item: PlacedItem;
+  alignRight: boolean;
+  openUpwards?: boolean;
+  /** The calendar URL, so the detail page can link back to it. */
+  returnPath: string | null;
+}) {
   const style = {
     top: `${item.topPercent}%`,
     height: `${item.heightPercent}%`,
@@ -31,13 +43,14 @@ export function CalendarBlock({ item, alignRight }: { item: PlacedItem; alignRig
       )}
       <span
         role="tooltip"
-        className={`pointer-events-none absolute top-full z-40 mt-1 hidden w-60 rounded-md bg-slate-900 p-2 text-xs font-normal text-white shadow-lg group-hover:block group-focus:block ${
+        className={`pointer-events-none absolute z-40 hidden w-60 rounded-md bg-slate-900 p-2 text-xs font-normal text-white shadow-lg group-hover:block group-focus:block ${
           alignRight ? 'right-0' : 'left-0'
-        }`}
+        } ${openUpwards ? 'bottom-full mb-1' : 'top-full mt-1'}`}
       >
         <span className="block font-semibold">{item.title}</span>
-        {item.details.map((line) => (
-          <span key={line} className="block">
+        {/* The lines are a fixed list per item and may repeat, so the index is the stable key. */}
+        {item.details.map((line, index) => (
+          <span key={index} className="block">
             {line}
           </span>
         ))}
@@ -52,7 +65,7 @@ export function CalendarBlock({ item, alignRight }: { item: PlacedItem; alignRig
     );
   }
   return (
-    <Link href={item.href} className={classes} style={style}>
+    <Link href={withReturnPath(item.href, returnPath)} className={classes} style={style}>
       {body}
     </Link>
   );

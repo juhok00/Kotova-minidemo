@@ -6,11 +6,13 @@ import {
   assignBlockReason,
   assignedPath,
   assignErrorMessage,
+  failedPath,
   isEligibleWorker,
   isOverridableWorker,
   isSameWorker,
   parseAssignInput,
   parseReason,
+  rejectedPath,
 } from './rules';
 
 const NOW = new Date('2026-12-02T10:00:00Z');
@@ -115,6 +117,7 @@ describe('isEligibleWorker', () => {
     explanation: [],
     weekMinutes: 0,
     inReserve: false,
+    metQualifications: [],
   });
   const ranking: RankingResult = {
     eligible: [candidate('aino'), candidate('sanna')],
@@ -218,6 +221,7 @@ describe('006 AC6: isOverridableWorker', () => {
     explanation: [],
     weekMinutes: 0,
     inReserve: false,
+    metQualifications: [],
   });
   const ranking: RankingResult = {
     eligible: [candidate('aino')],
@@ -270,5 +274,43 @@ describe('006 AC12: isSameWorker compares ids', () => {
     expect(isSameWorker('w1', 'w2')).toBe(false);
     expect(isSameWorker(null, 'w1')).toBe(false);
     expect(isSameWorker(null, null)).toBe(false);
+  });
+});
+
+describe('010 AC6: redirect paths keep the return path', () => {
+  const back = '/tyonjohto/kalenteri?kuukausi=2026-12&paiva=2026-12-09';
+
+  function query(path: string): URLSearchParams {
+    return new URLSearchParams(path.split('?')[1]);
+  }
+
+  it('010 AC6: without a return path no paluu is added', () => {
+    expect(query(assignedPath('r1', 'w1', { override: true })).has('paluu')).toBe(false);
+    expect(rejectedPath('r1')).toBe('/tyonjohto/pyynnot/r1?hylatty=1');
+    expect(failedPath('r1', 'conflict')).toBe('/tyonjohto/pyynnot/r1?virhe=conflict');
+  });
+
+  it('010 AC6: assignedPath adds paluu and keeps its own values', () => {
+    const path = assignedPath('r1', 'w1', { override: true, returnPath: back });
+    expect(path.startsWith('/tyonjohto/pyynnot/r1?')).toBe(true);
+    const q = query(path);
+    expect(q.get('maaratty')).toBe('1');
+    expect(q.get('aiempi')).toBe('w1');
+    expect(q.get('poikkeus')).toBe('1');
+    expect(q.get('paluu')).toBe(back);
+  });
+
+  it('010 AC6: rejectedPath adds paluu', () => {
+    const q = query(rejectedPath('r1', back));
+    expect(q.get('hylatty')).toBe('1');
+    expect(q.get('paluu')).toBe(back);
+  });
+
+  it('010 AC6: failedPath adds paluu and keeps the error code', () => {
+    const path = failedPath('r1', 'conflict', back);
+    expect(path.startsWith('/tyonjohto/pyynnot/r1?')).toBe(true);
+    const q = query(path);
+    expect(q.get('virhe')).toBe('conflict');
+    expect(q.get('paluu')).toBe(back);
   });
 });

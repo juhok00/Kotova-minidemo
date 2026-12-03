@@ -5,6 +5,7 @@ import {
   QUALIFICATIONS,
   type Qualification,
 } from '@/features/matching';
+import { withReturnPath } from '@/shared/navigation';
 import { HintTag } from '@/shared/ui';
 import { formatHelsinkiDateTime } from '@/shared/time';
 import { formatHelsinkiDate, formatTasks, formatTimeRange } from '../format';
@@ -27,7 +28,14 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-export function BookingDetails({ booking }: { booking: BookingDetail }) {
+export function BookingDetails({
+  booking,
+  returnPath,
+}: {
+  booking: BookingDetail;
+  /** Validated page the supervisor came from; passed on to the request links. */
+  returnPath: string | null;
+}) {
   const qualifications = booking.site.requiredQualifications.filter((q): q is Qualification =>
     (QUALIFICATIONS as readonly string[]).includes(q),
   );
@@ -76,7 +84,7 @@ export function BookingDetails({ booking }: { booking: BookingDetail }) {
                   </span>
                 </span>
                 <Link
-                  href={`/tyonjohto/pyynnot/${request.id}`}
+                  href={withReturnPath(`/tyonjohto/pyynnot/${request.id}`, returnPath)}
                   className="font-medium text-sky-800 underline"
                 >
                   Avaa pyyntö

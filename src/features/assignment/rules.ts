@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { RequestDetail } from '@/features/change-requests';
 import type { RankingResult } from '@/features/matching';
+import { withReturnPath } from '@/shared/navigation';
 
 export function requestDetailPath(requestId: string): string {
   return `/tyonjohto/pyynnot/${encodeURIComponent(requestId)}`;
@@ -13,16 +14,31 @@ export function requestDetailPath(requestId: string): string {
 export function assignedPath(
   requestId: string,
   previousWorkerId: string | null,
-  options: { override?: boolean } = {},
+  options: { override?: boolean; returnPath?: string | null } = {},
 ): string {
   const previous = previousWorkerId ? `&aiempi=${encodeURIComponent(previousWorkerId)}` : '';
   const override = options.override ? '&poikkeus=1' : '';
-  return `${requestDetailPath(requestId)}?maaratty=1${previous}${override}`;
+  return withReturnPath(
+    `${requestDetailPath(requestId)}?maaratty=1${previous}${override}`,
+    options.returnPath ?? null,
+  );
 }
 
 /** Where a successful rejection lands: the request's own page with a confirmation. */
-export function rejectedPath(requestId: string): string {
-  return `${requestDetailPath(requestId)}?hylatty=1`;
+export function rejectedPath(requestId: string, returnPath: string | null = null): string {
+  return withReturnPath(`${requestDetailPath(requestId)}?hylatty=1`, returnPath);
+}
+
+/** Where a failed assignment lands: the request's own page with an error code (`?virhe=`). */
+export function failedPath(
+  requestId: string,
+  code: string,
+  returnPath: string | null = null,
+): string {
+  return withReturnPath(
+    `${requestDetailPath(requestId)}?virhe=${encodeURIComponent(code)}`,
+    returnPath,
+  );
 }
 
 /** Outcomes the assign action can report back to the detail page (`?virhe=<code>`). */

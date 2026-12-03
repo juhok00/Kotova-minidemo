@@ -3,6 +3,64 @@
 Ideas and requests that are outside the plan they came up in. Each becomes its own plan
 (`/plan`) when picked up. Add new entries at the top.
 
+MY ADDITIONS:
+- check out the different "Tehtävät" so that they make sense, do research. (Researched and
+  decided 2026-12-03: see "Home cleaning: service types, tasks and customers" below.)
+- in the client view when making a change the "Peruuta" button to appear on the top left and change it to "Takaisin", if there are changes made then ask to confirm (they will lose their modifications).
+- also there needs to be an information button that has explanations of the features and how it works
+
+## Home cleaning: service types, tasks and customers (decided)
+- **Raised:** 2026-12-03, from "MY ADDITIONS" (research on "Tehtävät"). Decided with the user.
+  Do next, before or together with the regular visits plan.
+- **Why:** the company does mostly home cleaning, but the task list today is business-oriented
+  (`lattianhoito`, `tehodesinfiointi`) and mixes "what kind of service" with "what is done".
+  Finnish providers separate the two: a service type in the contract, plus a list of what the
+  visit includes (contract templates list the rooms and tasks, for example cabinet interiors,
+  oven and fridge, windows).
+- **Service type (palvelu), one per booking:**
+  - Kotisiivous (vakiokäynti): weekly, every other week or every 4 weeks ("kuukausittain" is every
+    4 weeks so the visit stays on the same weekday).
+  - Kertasiivous: one-off.
+  - Muuttosiivous: one-off.
+  - Ikkunanpesu: seasonal.
+  - Toimitilasiivous: business, kept for the existing sites.
+- **Tasks for homes, each linked to a skill the cleaner needs:**
+  - Perussiivous: vacuuming, dusting, floors, bathroom and toilet, kitchen surfaces.
+  - Kylpyhuone ja sauna.
+  - Uuni ja jääkaappi.
+  - Ikkunanpesu.
+  - Kaappien sisäpinnat.
+  - The business tasks stay for business sites.
+- **Demo data:** mostly households (about 8 homes on regular visits, each with a regular
+  cleaner) plus 2 or 3 business sites, so the exception scenarios still work.
+- **Likely touches:** `TASKS`, `TASK_SKILLS`, `SKILLS` and the matching DB lists
+  (`allowed_tasks()`, `allowed_skills()`) together, a service type column on bookings, seed,
+  the customer form and labels, matching tests and seed scenario expectations.
+- **Split:** one plan for service types, tasks and home customers, then the regular visits plan
+  (draft `docs/plans/011-regular-visits.md`, to be renumbered) on top of it.
+
+## FIRST: "Takaisin" goes back to where the user came from
+- **Status:** done in #010.
+- **Raised:** 2026-12-02, at the #009 checkpoint. Do first when work continues.
+- **Problem:** opening a booking or request from Kalenteri or Testikalenteri and pressing
+  "Takaisin jonoon" goes to Jono, not back to the calendar (and week or month) the user came
+  from.
+- **Proposed fix:** calendar links carry where they came from, for example
+  `/tyonjohto/varaukset/<id>?paluu=<encoded path with query>`; the booking and request pages
+  validate it (only paths under `/tyonjohto/`, so it cannot become an open redirect) and show
+  "Takaisin kalenteriin" (or "Takaisin jonoon" when it is missing). Rejected: `history.back()`
+  (breaks when the page was opened directly or in a new tab, and needs client JavaScript).
+
+## FIRST: Testikalenteri fits the screen without page scrolling
+- **Status:** done in #010 (Testikalenteri is now the only calendar, "Kalenteri").
+- **Raised:** 2026-12-02, at the #009 checkpoint. Do right after the entry above.
+- **Problem:** opening a week makes the whole page tall and scrollable; the user wants the month
+  to stay on one screen.
+- **Proposed fix:** the page is a full-height column (`h-screen`, flex); the closed weeks shrink
+  to compact rows, and the open week takes the remaining height, with the hour grid scrolling
+  inside it (07:00 to 22:00 in the space left, or scrolled to the first shift). Check on a
+  laptop-size window and on a phone width.
+
 ## Profile pages for sites, customers and cleaners, with messaging
 - **Raised:** 2026-12-02, while choosing layout D
 - **What:** every site, customer and cleaner has its own information page (contact details,
@@ -72,7 +130,8 @@ Ideas and requests that are outside the plan they came up in. Each becomes its o
   "i" breakdown, matching tests and the seed scenario expectations.
 
 ## Home cleaning customers alongside business sites
-- **Raised:** 2026-12-02, at the #005 checkpoint
+- **Raised:** 2026-12-02, at the #005 checkpoint. Superseded by the decided entry
+  "Home cleaning: service types, tasks and customers" at the top.
 - **What:** the company focuses on ordinary home cleaning (kotisiivous), so the demo should have
   private home customers and home cleaning tasks, while keeping the current business and
   industrial sites as an option.
