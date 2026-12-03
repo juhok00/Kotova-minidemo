@@ -1,6 +1,6 @@
 # 010: Back links that return to the calendar, one calendar that fits the screen
 
-**Status:** Approved <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
+**Status:** Done <!-- Draft → Approved (only after the user approves in chat) → In review → Done -->
 **Branch:** feature/010-back-links-calendar-fit
 
 ## Goal
@@ -313,6 +313,49 @@ the separate `//` check (mutation M2 survived until this case was added).
 
 ## Review
 <!-- Phase 4: findings as `[blocker|should-fix|nit] file:line: problem → suggestion`, then a verdict. -->
+Reviewed 2026-12-03 in a separate session: full diff `9021afb..4d90bbe` (implementation `4b366e8`,
+tests `4d90bbe`).
+
+**Checks run:** `npm run lint` clean, `npm run typecheck` clean, `npm test` 30 files / 377 tests
+passed, `npm run build` succeeded (`/tyonjohto/testikalenteri` no longer a route; redirect in
+`next.config.ts`).
+
+**Mutation checks re-run by the reviewer** (each restored, `git diff --exit-code` clean):
+- M2 (remove the `//` check in `safeReturnPath`): "rejects a double slash without a dot" fails.
+- M3 (loosen the prefix to `/tyonjohto`): the `/tyonjohto` and `/tyonjohtoX/a` cases fail.
+- M12 (filter the worker's list instead of the site's in `rank.ts`): the site-order case fails.
+
+**Plan conformance**
+- AC1 to AC3: `returnPath.ts` matches the plan; the whitelist has no `.`, `:`, `\`, `#` or space
+  in the path part and `//` is rejected separately; the deviation (no separate `..` check) is
+  justified and tested.
+- AC5/AC6: every redirect in `assignment/actions.ts` (invalid, not found, not eligible, RPC error,
+  success, override success, reject success) passes the return path, which is always re-read with
+  `safeReturnPath` from the form, so a tampered field is dropped. The hidden field is sent only
+  when a path exists. `AssignmentConfirmation` uses `BackLink`.
+- AC7: `BookingDetails` passes `returnPath` to "Avaa pyyntö".
+- AC8 to AC13: the full-height column, compact rows, fill-mode `WeekGrid` (percent-positioned hour
+  lines, 28 px minimum, 44 px below `md`), upward hover cards above 60 %, the single calendar,
+  nav item removal, redirect (Next passes the query through) and the filter on the hint row are
+  in the code as described. The filter value is a validated uuid before it reaches any href.
+- AC12: hover card lines keyed by index; `columnBackground` gives one class, today first.
+- AC14: `CleanerTable` tags have no `hint`; booking/request pages untouched.
+- AC15/AC16: `NearMatchList` splits on `canOverride`, preserving order; the blocked group has no
+  `ScoreInfo`, shows "Ei valittavissa" and lists only overridable violations below, so no problem
+  repeats. `metQualifications` filters the site's list, so site order holds.
+- Deviations (checkpoint rounds) were requested by the user and are recorded with updated ACs.
+- Manual ACs (AC4, AC5, AC7 to AC15) were checked against the code, not re-run in a browser in
+  this session; per the plan they were covered at the implementation checkpoint.
+
+**Tests:** every unit-testable AC (1, 2, 3, 6, 16) is covered with the planned edge cases; no
+irrelevant tests, no skipped tests. The only changed existing test adds the new required field.
+
+**Docs:** the changelog entries match the behaviour. No new bugs found; nothing to add to
+`docs/BUGS.md`.
+
+No findings.
+
+**Verdict: Approved**
 
 ## Fix log
 <!-- /fix: each finding and how it was resolved. -->
