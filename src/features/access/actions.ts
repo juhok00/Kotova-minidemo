@@ -2,6 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { LOGIN_PATH } from '@/features/auth';
 import { getAccessCode } from '@/shared/env';
 import { ACCESS_COOKIE, ACCESS_MAX_AGE_SECONDS } from './gate';
 import { accessToken, tokensMatch } from './token';
@@ -30,5 +31,7 @@ export async function submitAccessCode(
     path: '/',
     maxAge: ACCESS_MAX_AGE_SECONDS,
   });
-  redirect('/');
+  // Straight to the login page: a redirect to '/' would be redirected again by the proxy inside
+  // the action response, and the address bar would stay at '/' (BUG-004).
+  redirect(LOGIN_PATH);
 }

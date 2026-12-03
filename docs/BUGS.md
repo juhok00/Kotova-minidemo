@@ -23,7 +23,7 @@ When a bug is fixed, set its status to `Fixed (#NNN)` and keep the entry.
 - **Steps to reproduce:** 1. Run with `DEMO_ACCESS_CODE` set. 2. Open `/`, enter the right code, press "Jatka". 3. Look at the address bar.
 - **Expected:** the URL is `/kirjaudu` (for example, redirect straight to `/kirjaudu` from the action).
 - **Severity:** low (cosmetic; the right page is shown and a reload works)
-- **Status:** Open
+- **Status:** Fixed (small change, 2026-12-03)
 
 ## BUG-003: seeded short-notice scenarios go stale on the hosted demo
 - **Found:** 2026-12-02, during #005 (review)
