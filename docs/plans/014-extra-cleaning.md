@@ -173,10 +173,46 @@ audit row (actor = caller).
 **Existing tests changed:** none.
 
 ## Test cases
+Written from the acceptance criteria before reading the implementation.
+
+**AC1 (`src/features/assignment/proposals.test.ts`, Vitest)**
+- `isNextToSameAreaShift`: same area, same Helsinki day, shift ends exactly at slot start (0 min) -> true.
+- Shift ends 60 min before slot start -> true; 61 min before -> false.
+- Shift starts exactly at slot end (0 min) and 60 min after -> true; 61 min after -> false.
+- Shift in another area with a 0 min gap -> false.
+- Shift on another Helsinki day (adjacent across midnight) -> false.
+- `proposalOptions`: regular cleaner's same-area slots come first and are marked `sameArea`;
+  within the marked and unmarked groups the existing nearest-first order is kept.
+- `proposalOptions`: with no adjacent same-area shift nothing is marked and the order is unchanged.
+
+**AC2 (`src/features/guide/steps.test.ts`, Vitest)**
+- `tourSteps(role)` gives distinct, non-empty step lists per role, in order.
+- `nextStep` walks the steps in order and returns null after the last step.
+- `nextStep` / `stepById` with an unknown id return null.
+
+**AC3 (`src/features/change-requests/dirty.test.ts`, Vitest)**
+- Equal values -> false; arrays with the same items in another order -> false.
+- One scalar field changed -> true; one array item added or removed -> true.
+
+**AC4 (`supabase/tests/12_stale_demo_reset.test.sql`, pgTAP)**
+- Fresh seed, as a customer: returns false; a row added after the seed survives; no new
+  `demo_reset` row.
+- A booking that has started with an `approved` request: returns false.
+- A `new` request on a started booking, called as the supervisor: returns true; the extra row is
+  gone (re-seeded); exactly one new `demo_reset` row with the supervisor as actor.
+- A customer can call it when stale (true, actor = customer).
+- `anon` gets 42501.
 
 ## Mutation checks
 | Test | Mutation made | Failed as expected? | Restored & `git diff` clean? |
 |------|---------------|---------------------|------------------------------|
+| AC1: adjacent shift in another area does not mark; same visit in another area marks nothing | `isNextToSameAreaShift` ignores the area (dropped `shift.area !== request.site.area`) | Yes, 2 tests failed | Yes |
+| AC2: nextStep walks each tour in order, null after the last | `nextStep` returns `steps[index]` instead of `steps[index + 1]` | Yes, 2 tests failed | Yes |
+| AC3: one task added, removed or swapped is dirty | `sameValue` dropped the array length check | Yes, 1 test failed | Yes |
+| AC4: fresh seed / approved request return false and change nothing | `reset_demo_if_stale` resets when not stale (`if false and not exists`), applied with `npm run db:reset` | Yes, 7 of 16 failed | Yes (`db:reset` re-run, 482 pgTAP pass) |
+
+Final run: `npm test` 487 passed (43 files), `npm run db:test` 482 passed (12 files), lint and
+typecheck pass. No bugs found.
 
 ## Review
 
