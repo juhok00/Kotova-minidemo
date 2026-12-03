@@ -9,9 +9,20 @@ MY ADDITIONS:
 - in the client view when making a change the "Peruuta" button to appear on the top left and change it to "Takaisin", if there are changes made then ask to confirm (they will lose their modifications).
 - also there needs to be an information button that has explanations of the features and how it works
 
-## Home cleaning: service types, tasks and customers (decided)
+## Customers can request a cancellation
+- **Raised:** 2026-12-03, by the user at the plan 011 checkpoint: "The home client should be
+  able to request a cancellation for an appointment."
+- **Why:** customers can only move a cleaning or change its scope today; skipping one visit (for
+  example a holiday) is a normal home-cleaning need.
+- **Open questions for the plan:** a new request kind `cancel` handled by the supervisor
+  (approve cancels the booking and its shift, reject with a reason), or cancelled directly when
+  far enough ahead; the notice period (for example 24 h, like the short-notice tier); whether
+  business customers get it too; how a cancelled regular-visit date shows to the customer and in
+  Kalenteri; the audit log entry.
+
+## Home cleaning: service types, tasks and customers (done in #011)
 - **Raised:** 2026-12-03, from "MY ADDITIONS" (research on "Tehtävät"). Decided with the user.
-  Do next, before or together with the regular visits plan.
+  Delivered by plan 011.
 - **Why:** the company does mostly home cleaning, but the task list today is business-oriented
   (`lattianhoito`, `tehodesinfiointi`) and mixes "what kind of service" with "what is done".
   Finnish providers separate the two: a service type in the contract, plus a list of what the

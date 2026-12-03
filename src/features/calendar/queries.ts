@@ -1,7 +1,15 @@
 import { buildMatchRequest, getMatchingWorkers } from '@/features/assignment';
 import { formatTasks, formatTimeRange } from '@/features/bookings';
 import { describeRequest, getOpenRequestDetails } from '@/features/change-requests';
-import { rankCandidates, TASKS, type Task, type TimeRange } from '@/features/matching';
+import {
+  parseSchedule,
+  parseService,
+  rankCandidates,
+  serviceLabel,
+  TASKS,
+  type Task,
+  type TimeRange,
+} from '@/features/matching';
 import { createSupabaseServerClient } from '@/shared/supabase/server';
 import { parseTstzRange } from '@/shared/supabase/ranges';
 import type { CalendarItem } from './layout';
@@ -12,7 +20,13 @@ type ShiftRow = {
   id: string;
   during: unknown;
   worker: { id: string; name: string } | null;
-  booking: { id: string; tasks: string[]; site: { name: string; area: string } | null } | null;
+  booking: {
+    id: string;
+    tasks: string[];
+    service: string;
+    regular_visit: { recurrence: string; iso_weekday: number; start_local: string } | null;
+    site: { name: string; area: string } | null;
+  } | null;
 };
 
 type ReserveRow = { id: string; during: unknown; worker: { id: string; name: string } | null };
@@ -40,7 +54,9 @@ export async function getCalendarItems(
   let shiftQuery = supabase
     .from('shifts')
     .select(
-      'id, during, worker:workers(id, name), booking:bookings(id, tasks, site:sites(name, area))',
+      'id, during, worker:workers(id, name), ' +
+        'booking:bookings(id, tasks, service, ' +
+        'regular_visit:regular_visits(recurrence, iso_weekday, start_local), site:sites(name, area))',
     )
     .eq('status', 'active')
     .overlaps('during', window);
@@ -65,14 +81,17 @@ export async function getCalendarItems(
     const itemRange = parseTstzRange(String(row.during));
     const site = row.booking?.site?.name ?? '';
     const worker = row.worker?.name ?? 'Ei siivoojaa';
+    const schedule = parseSchedule(row.booking?.regular_visit);
+    const service = serviceLabel(parseService(row.booking?.service ?? ''), schedule);
     return {
       id: `shift-${row.id}`,
       tone: 'shift',
       range: itemRange,
       title: site,
-      subtitle: worker,
+      subtitle: schedule ? `${worker}, vakiokäynti` : worker,
       details: [
         formatTimeRange(itemRange),
+        `Palvelu: ${service}`,
         `Siivooja: ${worker}`,
         `Tehtävät: ${formatTasks((row.booking?.tasks ?? []).filter(isTask))}`,
         `Alue: ${row.booking?.site?.area ?? ''}`,

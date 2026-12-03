@@ -2,7 +2,13 @@
 
 import Link from 'next/link';
 import { startTransition, useActionState, useState, type FormEvent } from 'react';
-import { TASK_LABELS, TASKS, type Task } from '@/features/matching';
+import {
+  PERUSSIIVOUS_INCLUDES,
+  TASK_LABELS,
+  tasksForSiteKind,
+  type SiteKind,
+  type Task,
+} from '@/features/matching';
 import { Banner, Button, buttonClasses } from '@/shared/ui';
 import { createChangeRequest, type CreateRequestState } from '../actions';
 import {
@@ -23,6 +29,8 @@ export type ChangeRequestFormDefaults = {
   time: string;
   durationMinutes: number;
   tasks: readonly Task[];
+  /** Decides which tasks the form offers. */
+  siteKind: SiteKind;
 };
 
 function FieldError({ field, message }: { field: ChangeRequestField; message?: string }) {
@@ -181,16 +189,24 @@ export function ChangeRequestForm({
           <fieldset aria-describedby={describedBy('tasks')}>
             <legend className="text-sm font-medium">Tehtävät</legend>
             <div className="mt-2 flex flex-col gap-2">
-              {TASKS.map((task) => (
-                <label key={task} className="flex items-center gap-2">
+              {tasksForSiteKind(defaults.siteKind).map((task) => (
+                <label key={task} className="flex items-start gap-2">
                   <input
                     type="checkbox"
                     name="tasks"
                     value={task}
                     checked={tasks.includes(task)}
                     onChange={() => toggleTask(task)}
+                    className="mt-1"
                   />
-                  {TASK_LABELS[task]}
+                  <span>
+                    {TASK_LABELS[task]}
+                    {defaults.siteKind === 'koti' && task === 'perussiivous' && (
+                      <span className="block text-sm text-slate-600">
+                        Sisältää: {PERUSSIIVOUS_INCLUDES}
+                      </span>
+                    )}
+                  </span>
                 </label>
               ))}
             </div>

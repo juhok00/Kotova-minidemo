@@ -3,6 +3,7 @@ import {
   QUALIFICATION_HINTS,
   QUALIFICATION_SHORT_LABELS,
   QUALIFICATIONS,
+  serviceLabel,
   type Qualification,
 } from '@/features/matching';
 import { withReturnPath } from '@/shared/navigation';
@@ -45,11 +46,14 @@ export function BookingDetails({
         <Row label="Aika">
           {formatHelsinkiDate(booking.range.start)}, {formatTimeRange(booking.range)}
         </Row>
+        <Row label="Palvelu">{serviceLabel(booking.service, booking.schedule)}</Row>
         <Row label="Siivooja">{booking.currentWorker?.name ?? 'Ei siivoojaa'}</Row>
         <Row label="Tehtävät">{formatTasks(booking.tasks)}</Row>
         <Row label="Tila">{booking.status === 'cancelled' ? 'Peruttu' : 'Voimassa'}</Row>
         <Row label="Kohde">
-          {booking.site.name}, {booking.site.address} (alue {booking.site.area})
+          {booking.site.name}
+          {booking.site.siteType ? ` (${booking.site.siteType})` : ''}, {booking.site.address} (alue{' '}
+          {booking.site.area})
         </Row>
         <Row label="Vaaditut pätevyydet">
           {qualifications.length > 0

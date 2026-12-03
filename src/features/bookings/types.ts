@@ -1,4 +1,4 @@
-import type { Task, TimeRange } from '@/features/matching';
+import type { RegularSchedule, Service, SiteKind, Task, TimeRange } from '@/features/matching';
 
 export type BookingStatus = 'scheduled' | 'cancelled';
 
@@ -6,6 +6,10 @@ export type BookingStatus = 'scheduled' | 'cancelled';
 export type CustomerBooking = {
   id: string;
   siteName: string;
+  siteKind: SiteKind;
+  service: Service;
+  /** When the booking comes from a regular visit; null for a one-off booking. */
+  schedule: RegularSchedule | null;
   range: TimeRange;
   tasks: Task[];
   status: BookingStatus;

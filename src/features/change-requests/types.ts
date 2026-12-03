@@ -1,4 +1,12 @@
-import type { Qualification, Task, TimeRange, UrgencyTier } from '@/features/matching';
+import type {
+  Qualification,
+  RegularSchedule,
+  Service,
+  SiteKind,
+  Task,
+  TimeRange,
+  UrgencyTier,
+} from '@/features/matching';
 
 export const REQUEST_STATUSES = [
   'new',
@@ -66,10 +74,20 @@ export type RequestDetail = {
   decisionReason: string | null;
   createdAt: Date;
   customerName: string;
-  booking: { id: string; range: TimeRange; tasks: Task[]; status: 'scheduled' | 'cancelled' };
+  booking: {
+    id: string;
+    range: TimeRange;
+    tasks: Task[];
+    status: 'scheduled' | 'cancelled';
+    service: Service;
+    schedule: RegularSchedule | null;
+  };
   site: {
     id: string;
     name: string;
+    kind: SiteKind;
+    /** A short description of a business site, for example "Toimisto"; display only. */
+    siteType: string | null;
     address: string;
     area: string;
     requiredQualifications: Qualification[];

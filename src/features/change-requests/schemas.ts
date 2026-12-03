@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { TASKS, type Task } from '@/features/matching';
+import { TASKS, tasksForSiteKind, type SiteKind, type Task } from '@/features/matching';
 import { helsinkiDateTimeFromInput } from '@/shared/time';
 import type { ChangeRequestInput } from './types';
 
@@ -35,6 +35,7 @@ export const FORM_MESSAGES = {
   duration: 'Valitse kesto listasta.',
   noTasks: 'Valitse vähintään yksi tehtävä.',
   unknownTask: 'Tuntematon tehtävä.',
+  wrongSiteKind: 'Tehtävä ei kuulu tämän kohteen palveluihin.',
   nothingChanged: 'Muuta kestoa tai tehtäviä.',
   note: `Lisätieto saa olla enintään ${NOTE_MAX_LENGTH} merkkiä.`,
 } as const;
@@ -45,7 +46,12 @@ export type ChangeRequestFieldErrors = Partial<Record<ChangeRequestField, string
 export type ParseResult =
   { ok: true; data: ChangeRequestInput } | { ok: false; fieldErrors: ChangeRequestFieldErrors };
 
-type BookingForForm = { range: { start: Date; end: Date }; tasks: readonly Task[] };
+type BookingForForm = {
+  range: { start: Date; end: Date };
+  tasks: readonly Task[];
+  /** Homes and business sites offer different tasks. */
+  siteKind: SiteKind;
+};
 
 const MINUTE_MS = 60_000;
 
@@ -109,6 +115,10 @@ function parseScope(
     return { errors: { tasks: FORM_MESSAGES.unknownTask } };
   }
   const tasks = normalizeTasks(taskValues.filter(isTask));
+  const offered = tasksForSiteKind(booking.siteKind);
+  if (tasks.some((task) => !offered.includes(task))) {
+    return { errors: { tasks: FORM_MESSAGES.wrongSiteKind } };
+  }
   if (tasks.length === 0) return { errors: { tasks: FORM_MESSAGES.noTasks } };
 
   const durationChanged = minutes !== currentMinutes;

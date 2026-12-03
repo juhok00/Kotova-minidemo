@@ -1,4 +1,4 @@
-import type { Skill, Task } from './types';
+import type { SiteKind, Skill, Task } from './types';
 
 /** Which skill each task needs. */
 export const TASK_SKILLS: Readonly<Record<Task, Skill>> = {
@@ -7,6 +7,9 @@ export const TASK_SKILLS: Readonly<Record<Task, Skill>> = {
   lattianhoito: 'lattiat',
   keittiosiivous: 'keittio',
   tehodesinfiointi: 'desinfiointi',
+  kylpyhuone_sauna: 'kosteat_tilat',
+  uuni_jaakaappi: 'keittio',
+  kaappien_sisapinnat: 'perus',
 };
 
 /** Finnish task names for the UI. */
@@ -16,7 +19,32 @@ export const TASK_LABELS: Readonly<Record<Task, string>> = {
   lattianhoito: 'Lattianhoito',
   keittiosiivous: 'Keittiösiivous',
   tehodesinfiointi: 'Tehodesinfiointi',
+  kylpyhuone_sauna: 'Kylpyhuone ja sauna',
+  uuni_jaakaappi: 'Uuni ja jääkaappi',
+  kaappien_sisapinnat: 'Kaappien sisäpinnat',
 };
+
+/**
+ * The tasks each kind of site can order, in the order the customer form shows them. Must match
+ * tasks_for_site_kind() in the database, which rejects anything else in a change request.
+ */
+export const TASKS_BY_SITE_KIND: Readonly<Record<SiteKind, readonly Task[]>> = {
+  koti: [
+    'perussiivous',
+    'kylpyhuone_sauna',
+    'uuni_jaakaappi',
+    'ikkunanpesu',
+    'kaappien_sisapinnat',
+  ],
+  toimitila: ['perussiivous', 'ikkunanpesu', 'lattianhoito', 'keittiosiivous', 'tehodesinfiointi'],
+};
+
+export function tasksForSiteKind(kind: SiteKind): readonly Task[] {
+  return TASKS_BY_SITE_KIND[kind];
+}
+
+/** What a home's Perussiivous includes, shown in the customer form. */
+export const PERUSSIIVOUS_INCLUDES = 'imurointi, pölyt, lattiat, kylpyhuone ja wc, keittiön pinnat';
 
 export const SKILL_LABELS: Readonly<Record<Skill, string>> = {
   perus: 'perussiivous',
@@ -24,6 +52,7 @@ export const SKILL_LABELS: Readonly<Record<Skill, string>> = {
   lattiat: 'lattiat',
   keittio: 'keittiö',
   desinfiointi: 'desinfiointi',
+  kosteat_tilat: 'kosteat tilat',
 };
 
 /** The union of skills the tasks need, without duplicates, in task order. */

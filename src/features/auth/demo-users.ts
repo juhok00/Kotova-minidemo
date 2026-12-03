@@ -10,4 +10,6 @@ export const DEMO_USERS = [
   },
   { label: 'Asiakas 1', email: 'asiakas1@siivousdemo.test', password: 'demo-asiakas1' },
   { label: 'Asiakas 2', email: 'asiakas2@siivousdemo.test', password: 'demo-asiakas2' },
+  // Plan 011: a household customer with a home on regular visits.
+  { label: 'Kotiasiakas', email: 'asiakas3@siivousdemo.test', password: 'demo-asiakas3' },
 ] as const;

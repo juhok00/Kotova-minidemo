@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { QUALIFICATIONS, TASKS, type Qualification, type Task } from '@/features/matching';
+import {
+  parseSchedule,
+  parseService,
+  parseSiteKind,
+  QUALIFICATIONS,
+  TASKS,
+  type Qualification,
+  type Task,
+} from '@/features/matching';
 import { createSupabaseServerClient } from '@/shared/supabase/server';
 import { parseTstzRange } from '@/shared/supabase/ranges';
 import { buildQueue, type QueueRequest } from './queue';
@@ -142,9 +150,13 @@ type DetailRow = RequestFieldsRow & {
     during: unknown;
     tasks: string[];
     status: string;
+    service: string;
+    regular_visit: { recurrence: string; iso_weekday: number; start_local: string } | null;
     site: {
       id: string;
       name: string;
+      kind: string;
+      site_type: string | null;
       address: string;
       area: string;
       required_qualifications: string[];
@@ -156,8 +168,10 @@ type DetailRow = RequestFieldsRow & {
 
 const DETAIL_SELECT =
   `${REQUEST_FIELDS}, customer_note, decision_reason, ` +
-  'booking:bookings(id, during, tasks, status, ' +
-  'site:sites(id, name, address, area, required_qualifications, customer:customers(name)), ' +
+  'booking:bookings(id, during, tasks, status, service, ' +
+  'regular_visit:regular_visits(recurrence, iso_weekday, start_local), ' +
+  'site:sites(id, name, kind, site_type, address, area, required_qualifications, ' +
+  'customer:customers(name)), ' +
   'shifts(status, worker:workers(id, name)))';
 
 function toRequestDetail(row: DetailRow | null): RequestDetail | null {
@@ -176,10 +190,14 @@ function toRequestDetail(row: DetailRow | null): RequestDetail | null {
       range: parseTstzRange(String(booking.during)),
       tasks: booking.tasks.filter(isTask),
       status: booking.status === 'cancelled' ? 'cancelled' : 'scheduled',
+      service: parseService(booking.service),
+      schedule: parseSchedule(booking.regular_visit),
     },
     site: {
       id: site.id,
       name: site.name,
+      kind: parseSiteKind(site.kind),
+      siteType: site.site_type,
       address: site.address,
       area: site.area,
       requiredQualifications: site.required_qualifications.filter(isQualification),

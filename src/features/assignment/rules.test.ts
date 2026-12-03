@@ -31,6 +31,8 @@ function detail(
       range: { start, end: new Date(start.getTime() + 3 * HOUR) },
       tasks: ['perussiivous' as const],
       status: bookingStatus,
+      service: 'toimitilasiivous' as const,
+      schedule: null,
     },
   };
 }

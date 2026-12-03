@@ -93,6 +93,8 @@ export type Database = {
         Row: {
           during: unknown;
           id: string;
+          regular_visit_id: string | null;
+          service: string;
           site_id: string;
           status: string;
           tasks: string[];
@@ -101,6 +103,8 @@ export type Database = {
         Insert: {
           during: unknown;
           id?: string;
+          regular_visit_id?: string | null;
+          service?: string;
           site_id: string;
           status?: string;
           tasks: string[];
@@ -108,11 +112,20 @@ export type Database = {
         Update: {
           during?: unknown;
           id?: string;
+          regular_visit_id?: string | null;
+          service?: string;
           site_id?: string;
           status?: string;
           tasks?: string[];
         };
         Relationships: [
+          {
+            foreignKeyName: 'bookings_regular_visit_id_fkey';
+            columns: ['regular_visit_id'];
+            isOneToOne: false;
+            referencedRelation: 'regular_visits';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'bookings_site_id_fkey';
             columns: ['site_id'];
@@ -208,6 +221,58 @@ export type Database = {
         };
         Relationships: [];
       };
+      regular_visits: {
+        Row: {
+          duration_minutes: number;
+          id: string;
+          iso_weekday: number;
+          recurrence: string;
+          site_id: string;
+          start_local: string;
+          starts_on: string;
+          tasks: string[];
+          worker_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          duration_minutes: number;
+          id?: string;
+          iso_weekday: number;
+          recurrence: string;
+          site_id: string;
+          start_local: string;
+          starts_on: string;
+          tasks: string[];
+          worker_id: string;
+        };
+        Update: {
+          duration_minutes?: number;
+          id?: string;
+          iso_weekday?: number;
+          recurrence?: string;
+          site_id?: string;
+          start_local?: string;
+          starts_on?: string;
+          tasks?: string[];
+          worker_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'regular_visits_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'sites';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'regular_visits_worker_id_fkey';
+            columns: ['worker_id'];
+            isOneToOne: false;
+            referencedRelation: 'workers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       reserve_slots: {
         Row: {
           during: unknown;
@@ -281,8 +346,10 @@ export type Database = {
           area: string;
           customer_id: string;
           id: string;
+          kind: string;
           name: string;
           required_qualifications: string[];
+          site_type: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -290,16 +357,20 @@ export type Database = {
           area: string;
           customer_id: string;
           id?: string;
+          kind?: string;
           name: string;
           required_qualifications?: string[];
+          site_type?: string | null;
         };
         Update: {
           address?: string;
           area?: string;
           customer_id?: string;
           id?: string;
+          kind?: string;
           name?: string;
           required_qualifications?: string[];
+          site_type?: string | null;
         };
         Relationships: [
           {
@@ -375,6 +446,8 @@ export type Database = {
     };
     Functions: {
       allowed_qualifications: { Args: Record<PropertyKey, never>; Returns: string[] };
+      allowed_recurrences: { Args: Record<PropertyKey, never>; Returns: string[] };
+      allowed_services: { Args: Record<PropertyKey, never>; Returns: string[] };
       allowed_skills: { Args: Record<PropertyKey, never>; Returns: string[] };
       allowed_tasks: { Args: Record<PropertyKey, never>; Returns: string[] };
       assign_shift: {
@@ -391,6 +464,18 @@ export type Database = {
         };
         Returns: string;
       };
+      demo_add_home_booking: {
+        Args: {
+          p_end: string;
+          p_service: string;
+          p_site_id: string;
+          p_start: string;
+          p_tasks: string[];
+          p_worker_id: string;
+        };
+        Returns: string;
+      };
+      demo_first_weekday: { Args: { p_from: string; p_isodow: number }; Returns: string };
       demo_local: { Args: { p_day: string; p_time: string }; Returns: string };
       demo_week_days: {
         Args: { p_count: number; p_day: string; p_skip: string[] };
@@ -398,12 +483,23 @@ export type Database = {
       };
       demo_working_start: { Args: { p_at: string }; Returns: string };
       ensure_demo_users: { Args: Record<PropertyKey, never>; Returns: undefined };
+      generate_regular_bookings: { Args: { p_from: string; p_to: string }; Returns: undefined };
       is_bounded_range: { Args: { r: unknown }; Returns: boolean };
       is_supervisor: { Args: Record<PropertyKey, never>; Returns: boolean };
+      my_booking_recurrences: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          booking_id: string;
+          iso_weekday: number;
+          recurrence: string;
+          start_local: string;
+        }[];
+      };
       my_customer_id: { Args: Record<PropertyKey, never>; Returns: string };
       reject_request: { Args: { p_reason: string; p_request_id: string }; Returns: Json };
       reset_demo: { Args: Record<PropertyKey, never>; Returns: undefined };
       seed_demo: { Args: { p_now: string }; Returns: undefined };
+      tasks_for_site_kind: { Args: { p_kind: string }; Returns: string[] };
     };
     Enums: {
       [_ in never]: never;

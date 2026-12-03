@@ -1,5 +1,5 @@
 import { formatTasks } from '@/features/bookings';
-import { QUALIFICATION_HINTS, QUALIFICATION_SHORT_LABELS } from '@/features/matching';
+import { QUALIFICATION_HINTS, QUALIFICATION_SHORT_LABELS, serviceLabel } from '@/features/matching';
 import { HintTag } from '@/shared/ui';
 import { formatHelsinkiDateTime } from '@/shared/time';
 import { describeRequest } from '../rules';
@@ -25,8 +25,11 @@ export function RequestDetails({ detail }: { detail: RequestDetail }) {
       <dl className="flex flex-col gap-2">
         <Row label="Asiakas">{detail.customerName}</Row>
         <Row label="Kohde">
-          {detail.site.name}, {detail.site.address} (alue {detail.site.area})
+          {detail.site.name}
+          {detail.site.siteType ? ` (${detail.site.siteType})` : ''}, {detail.site.address} (alue{' '}
+          {detail.site.area})
         </Row>
+        <Row label="Palvelu">{serviceLabel(detail.booking.service, detail.booking.schedule)}</Row>
         <Row label="Vaaditut pätevyydet">
           {qualifications.length > 0
             ? qualifications.map((qualification) => (
