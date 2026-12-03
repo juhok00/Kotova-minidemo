@@ -26,7 +26,7 @@ function worker(id: string, shifts: WorkerShift[] = []): WorkerData {
   return {
     id,
     name: id,
-    skills: ['perus', 'ikkunat', 'lattiat', 'keittio', 'desinfiointi'],
+    skills: ['perus', 'lattiat', 'keittio', 'desinfiointi'],
     qualifications: [],
     contractMinutesPerWeek: 2250,
     availability: ALWAYS,
@@ -73,6 +73,7 @@ function detail(
       requiredQualifications,
     },
     currentWorker: null,
+    regularCleaner: null,
   };
 }
 

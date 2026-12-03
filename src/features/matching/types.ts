@@ -1,15 +1,8 @@
 // Fixed vocabularies. They must stay identical to the database lists in allowed_skills(),
 // allowed_qualifications(), allowed_tasks(), allowed_services() and allowed_recurrences()
-// (migrations 20261202000001 and 20261203000001): a change to one needs the same change in the
-// other. New values are appended, so the existing order never changes.
-export const SKILLS = [
-  'perus',
-  'ikkunat',
-  'lattiat',
-  'keittio',
-  'desinfiointi',
-  'kosteat_tilat',
-] as const;
+// (migrations 20261202000001, 20261203000001 and 20261203000002): a change to one needs the
+// same change in the other.
+export const SKILLS = ['perus', 'lattiat', 'keittio', 'desinfiointi'] as const;
 export const QUALIFICATIONS = [
   'hygieniapassi',
   'turvallisuusselvitys',
@@ -57,6 +50,11 @@ export type MatchRequest = {
   tasks: readonly Task[];
   /** The cleaner on the booking's active shift now, if any. */
   currentWorkerId: string | null;
+  /**
+   * The site's regular cleaner (vakiosiivooja), always ranked first in their group. Absent or
+   * null means none.
+   */
+  regularCleaner?: { workerId: string; recurrence: Recurrence } | null;
   urgency: UrgencyTier;
   now: Date;
 };

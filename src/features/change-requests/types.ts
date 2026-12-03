@@ -1,5 +1,6 @@
 import type {
   Qualification,
+  RegularCleaner,
   RegularSchedule,
   Service,
   SiteKind,
@@ -94,4 +95,6 @@ export type RequestDetail = {
   };
   /** The cleaner on the booking's active shift, if any. */
   currentWorker: { id: string; name: string } | null;
+  /** The site's regular cleaner (vakiosiivooja), if the site has regular visits. */
+  regularCleaner: RegularCleaner | null;
 };

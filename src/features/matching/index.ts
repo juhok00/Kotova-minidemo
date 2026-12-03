@@ -18,10 +18,22 @@ export {
 export {
   SCORE_PART_LABELS,
   SCORE_WEIGHTS,
+  FULL_FAMILIARITY_VISITS,
   scoreEvaluation,
   scoreParts,
   type ScoreWeights,
 } from './scoring';
+export {
+  REGULAR_VISIT_COLUMNS,
+  parseRegularVisit,
+  pickRegularCleaner,
+  regularCleanerFromRows,
+  regularCleanerLine,
+  regularCleanerText,
+  type RegularCleaner,
+  type RegularVisitRef,
+  type RegularVisitRow,
+} from './regular';
 export {
   RECURRENCE_LABELS,
   SERVICE_LABELS,

@@ -1,11 +1,14 @@
 import { z } from 'zod';
 import {
+  REGULAR_VISIT_COLUMNS,
+  regularCleanerFromRows,
   parseSchedule,
   parseService,
   parseSiteKind,
   QUALIFICATIONS,
   TASKS,
   type Qualification,
+  type RegularVisitRow,
   type Task,
 } from '@/features/matching';
 import { createSupabaseServerClient } from '@/shared/supabase/server';
@@ -151,7 +154,8 @@ type DetailRow = RequestFieldsRow & {
     tasks: string[];
     status: string;
     service: string;
-    regular_visit: { recurrence: string; iso_weekday: number; start_local: string } | null;
+    regular_visit:
+      (RegularVisitRow & { recurrence: string; iso_weekday: number; start_local: string }) | null;
     site: {
       id: string;
       name: string;
@@ -161,6 +165,7 @@ type DetailRow = RequestFieldsRow & {
       area: string;
       required_qualifications: string[];
       customer: { name: string } | null;
+      regular_visits: RegularVisitRow[];
     } | null;
     shifts: { status: string; worker: { id: string; name: string } | null }[];
   } | null;
@@ -169,9 +174,9 @@ type DetailRow = RequestFieldsRow & {
 const DETAIL_SELECT =
   `${REQUEST_FIELDS}, customer_note, decision_reason, ` +
   'booking:bookings(id, during, tasks, status, service, ' +
-  'regular_visit:regular_visits(recurrence, iso_weekday, start_local), ' +
+  `regular_visit:regular_visits(iso_weekday, start_local, ${REGULAR_VISIT_COLUMNS}), ` +
   'site:sites(id, name, kind, site_type, address, area, required_qualifications, ' +
-  'customer:customers(name)), ' +
+  `customer:customers(name), regular_visits(${REGULAR_VISIT_COLUMNS})), ` +
   'shifts(status, worker:workers(id, name)))';
 
 function toRequestDetail(row: DetailRow | null): RequestDetail | null {
@@ -203,6 +208,7 @@ function toRequestDetail(row: DetailRow | null): RequestDetail | null {
       requiredQualifications: site.required_qualifications.filter(isQualification),
     },
     currentWorker: activeShift?.worker ?? null,
+    regularCleaner: regularCleanerFromRows(booking.regular_visit, site.regular_visits),
   };
 }
 

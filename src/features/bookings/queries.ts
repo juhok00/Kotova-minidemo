@@ -1,10 +1,14 @@
 import { z } from 'zod';
 import {
+  REGULAR_VISIT_COLUMNS,
+  regularCleanerFromRows,
   parseSchedule,
   parseService,
   parseSiteKind,
   TASKS,
+  type RegularCleaner,
   type RegularSchedule,
+  type RegularVisitRow,
   type Service,
   type SiteKind,
   type Task,
@@ -191,6 +195,8 @@ export type BookingDetail = {
   };
   customerName: string;
   currentWorker: { id: string; name: string } | null;
+  /** The site's regular cleaner (vakiosiivooja), if the site has regular visits. */
+  regularCleaner: RegularCleaner | null;
   requests: BookingRequestSummary[];
 };
 
@@ -200,7 +206,7 @@ type BookingDetailRow = {
   tasks: string[];
   status: string;
   service: string;
-  regular_visit: ScheduleRow | null;
+  regular_visit: (ScheduleRow & RegularVisitRow) | null;
   site: {
     id: string;
     name: string;
@@ -210,6 +216,7 @@ type BookingDetailRow = {
     area: string;
     required_qualifications: string[];
     customer: { name: string } | null;
+    regular_visits: RegularVisitRow[];
   } | null;
   shifts: { status: string; worker: { id: string; name: string } | null }[];
   change_requests: { id: string; status: string; kind: string; created_at: string }[];
@@ -223,9 +230,9 @@ export async function getBookingDetail(id: string): Promise<BookingDetail | null
     .from('bookings')
     .select(
       'id, during, tasks, status, service, ' +
-        'regular_visit:regular_visits(recurrence, iso_weekday, start_local), ' +
+        `regular_visit:regular_visits(iso_weekday, start_local, ${REGULAR_VISIT_COLUMNS}), ` +
         'site:sites(id, name, kind, site_type, address, area, required_qualifications, ' +
-        'customer:customers(name)), ' +
+        `customer:customers(name), regular_visits(${REGULAR_VISIT_COLUMNS})), ` +
         'shifts(status, worker:workers(id, name)), ' +
         'change_requests(id, status, kind, created_at)',
     )
@@ -253,6 +260,7 @@ export async function getBookingDetail(id: string): Promise<BookingDetail | null
     },
     customerName: site.customer?.name ?? '',
     currentWorker: row.shifts.find((shift) => shift.status === 'active')?.worker ?? null,
+    regularCleaner: regularCleanerFromRows(row.regular_visit, site.regular_visits),
     requests: row.change_requests
       .map((request) => ({
         id: request.id,

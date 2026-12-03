@@ -3,6 +3,7 @@ import {
   QUALIFICATION_HINTS,
   QUALIFICATION_SHORT_LABELS,
   QUALIFICATIONS,
+  regularCleanerText,
   serviceLabel,
   type Qualification,
 } from '@/features/matching';
@@ -47,6 +48,11 @@ export function BookingDetails({
           {formatHelsinkiDate(booking.range.start)}, {formatTimeRange(booking.range)}
         </Row>
         <Row label="Palvelu">{serviceLabel(booking.service, booking.schedule)}</Row>
+        <Row label="Vakiosiivooja">
+          {booking.regularCleaner
+            ? regularCleanerText(booking.regularCleaner)
+            : 'Ei vakiosiivoojaa'}
+        </Row>
         <Row label="Siivooja">{booking.currentWorker?.name ?? 'Ei siivoojaa'}</Row>
         <Row label="Tehtävät">{formatTasks(booking.tasks)}</Row>
         <Row label="Tila">{booking.status === 'cancelled' ? 'Peruttu' : 'Voimassa'}</Row>

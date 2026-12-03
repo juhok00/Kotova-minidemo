@@ -1,7 +1,7 @@
 import type { NearMatch, UrgencyTier } from '@/features/matching';
 import { MetQualifications } from './MetQualifications';
 import { OverrideForm } from './OverrideForm';
-import { ScoreInfo } from './ScoreInfo';
+import { ScoreBar } from './ScoreBar';
 
 type NearMatchListProps = {
   requestId: string;
@@ -70,12 +70,7 @@ export function NearMatchList({
                 className="flex flex-col gap-2 rounded-md border border-slate-200 bg-slate-50 p-4"
               >
                 <p className="font-medium">{match.name}</p>
-                <ScoreInfo
-                  name={match.name}
-                  score={match.score}
-                  parts={match.scoreParts}
-                  urgency={urgency}
-                />
+                <ScoreBar score={match.score} parts={match.scoreParts} urgency={urgency} />
                 <MatchLines match={match} />
                 {canAssign && (
                   <OverrideForm

@@ -15,7 +15,7 @@ const ALL_WEEK = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
 function workerRow(overrides: Partial<WorkerRow> & { id: string }): WorkerRow {
   return {
     name: overrides.id,
-    skills: ['perus', 'ikkunat', 'lattiat', 'keittio', 'desinfiointi'],
+    skills: ['perus', 'lattiat', 'keittio', 'desinfiointi'],
     qualifications: [],
     contract_minutes_per_week: 2250,
     worker_availability: ALL_WEEK,
@@ -90,12 +90,12 @@ describe('toWorkerData', () => {
     const data = toWorkerData(
       workerRow({
         id: 'w1',
-        skills: ['perus', 'lentaminen', 'ikkunat'],
+        skills: ['perus', 'lentaminen', 'keittio'],
         qualifications: ['hygieniapassi', 'ajokortti'],
       }),
     );
 
-    expect(data.skills).toEqual(['perus', 'ikkunat']);
+    expect(data.skills).toEqual(['perus', 'keittio']);
     expect(data.qualifications).toEqual(['hygieniapassi']);
   });
 });
@@ -132,6 +132,7 @@ function requestDetail(overrides: Partial<RequestDetail> = {}): RequestDetail {
       requiredQualifications: ['hygieniapassi'],
     },
     currentWorker: { id: 'sanna', name: 'Sanna' },
+    regularCleaner: null,
     ...overrides,
   };
 }

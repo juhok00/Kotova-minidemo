@@ -1,5 +1,6 @@
 import { OVERRIDABLE_CODES, evaluateWorker } from './constraints';
 import { candidateLines, violationText } from './explain';
+import { regularCleanerLine } from './regular';
 import { scoreParts } from './scoring';
 import type {
   MatchRequest,
@@ -16,17 +17,30 @@ function compareStable(a: RankedCandidate, b: RankedCandidate): number {
   return b.score - a.score || byName.compare(a.name, b.name) || (a.workerId < b.workerId ? -1 : 1);
 }
 
-function compareNearMatches(a: NearMatch, b: NearMatch): number {
-  return (
-    Number(b.canOverride) - Number(a.canOverride) ||
-    a.violations.length - b.violations.length ||
-    compareStable(a, b)
+/** Overridable first (the two groups the page shows), then the regular cleaner, then fewest problems. */
+function compareNearMatches(regularId: string | null) {
+  const rest = regularFirst<NearMatch>(
+    regularId,
+    (a, b) => a.violations.length - b.violations.length || compareStable(a, b),
   );
+  return (a: NearMatch, b: NearMatch): number =>
+    Number(b.canOverride) - Number(a.canOverride) || rest(a, b);
+}
+
+/** Puts the regular cleaner first and keeps everyone else in `compare` order. */
+function regularFirst<T extends RankedCandidate>(
+  regularId: string | null,
+  compare: (a: T, b: T) => number,
+): (a: T, b: T) => number {
+  return (a, b) =>
+    Number(b.workerId === regularId) - Number(a.workerId === regularId) || compare(a, b);
 }
 
 /**
  * Splits the cleaners into eligible candidates (every hard constraint passes), ranked by score,
- * and near-matches (at least one violation), with a Finnish explanation for each.
+ * and near-matches (at least one violation), with a Finnish explanation for each. The site's
+ * regular cleaner is first among the eligible, or first in their near-match group (overridable
+ * or not), whatever their score: an ordering rule explained in their first line, not points.
  */
 export function rankCandidates(
   request: MatchRequest,
@@ -34,6 +48,7 @@ export function rankCandidates(
 ): RankingResult {
   const eligible: RankedCandidate[] = [];
   const nearMatches: NearMatch[] = [];
+  const regular = request.regularCleaner ?? null;
 
   for (const worker of workers) {
     const evaluation = evaluateWorker(request, worker);
@@ -50,7 +65,11 @@ export function rankCandidates(
         worker.qualifications.includes(qualification),
       ),
     };
+    const isRegular = regular?.workerId === worker.id;
     if (evaluation.violations.length === 0) {
+      if (isRegular) {
+        candidate.explanation.unshift(regularCleanerLine(regular.recurrence, true));
+      }
       eligible.push(candidate);
       continue;
     }
@@ -61,14 +80,18 @@ export function rankCandidates(
     }));
     nearMatches.push({
       ...candidate,
-      explanation: [...violations.map((violation) => violation.text), ...candidate.explanation],
+      explanation: [
+        ...violations.map((violation) => violation.text),
+        ...(isRegular ? [regularCleanerLine(regular.recurrence, false)] : []),
+        ...candidate.explanation,
+      ],
       violations,
       canOverride: violations.every((violation) => violation.overridable),
     });
   }
 
   return {
-    eligible: eligible.sort(compareStable),
-    nearMatches: nearMatches.sort(compareNearMatches),
+    eligible: eligible.sort(regularFirst(regular?.workerId ?? null, compareStable)),
+    nearMatches: nearMatches.sort(compareNearMatches(regular?.workerId ?? null)),
   };
 }

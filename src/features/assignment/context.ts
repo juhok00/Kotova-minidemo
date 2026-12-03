@@ -91,6 +91,9 @@ export function buildMatchRequest(detail: RequestDetail, now: Date): MatchReques
     range: resolveRequestedRange(booking, detail),
     tasks: resolveRequestedTasks(booking, detail),
     currentWorkerId: detail.currentWorker?.id ?? null,
+    regularCleaner: detail.regularCleaner
+      ? { workerId: detail.regularCleaner.workerId, recurrence: detail.regularCleaner.recurrence }
+      : null,
     urgency: computeUrgency(detail.booking.range.start, detail.requestedStart, now),
     now,
   };

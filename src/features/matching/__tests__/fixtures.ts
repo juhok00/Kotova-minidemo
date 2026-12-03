@@ -19,7 +19,7 @@ export const ALWAYS_AVAILABLE = [1, 2, 3, 4, 5, 6, 7].map((isoWeekday) => ({
 export function worker(overrides: Partial<WorkerData> & { id: string }): WorkerData {
   return {
     name: overrides.id,
-    skills: ['perus', 'ikkunat', 'lattiat', 'keittio', 'desinfiointi'],
+    skills: ['perus', 'lattiat', 'keittio', 'desinfiointi'],
     qualifications: [],
     contractMinutesPerWeek: 2250,
     availability: ALWAYS_AVAILABLE,

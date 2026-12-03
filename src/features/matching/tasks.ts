@@ -1,14 +1,17 @@
 import type { SiteKind, Skill, Task } from './types';
 
-/** Which skill each task needs. */
+/**
+ * Which skill each task needs. Home tasks and window washing are basic cleaning that every
+ * cleaner can do; only business kitchens, floor care and disinfection need a specialist skill.
+ */
 export const TASK_SKILLS: Readonly<Record<Task, Skill>> = {
   perussiivous: 'perus',
-  ikkunanpesu: 'ikkunat',
+  ikkunanpesu: 'perus',
   lattianhoito: 'lattiat',
   keittiosiivous: 'keittio',
   tehodesinfiointi: 'desinfiointi',
-  kylpyhuone_sauna: 'kosteat_tilat',
-  uuni_jaakaappi: 'keittio',
+  kylpyhuone_sauna: 'perus',
+  uuni_jaakaappi: 'perus',
   kaappien_sisapinnat: 'perus',
 };
 
@@ -48,11 +51,9 @@ export const PERUSSIIVOUS_INCLUDES = 'imurointi, pölyt, lattiat, kylpyhuone ja 
 
 export const SKILL_LABELS: Readonly<Record<Skill, string>> = {
   perus: 'perussiivous',
-  ikkunat: 'ikkunat',
   lattiat: 'lattiat',
   keittio: 'keittiö',
   desinfiointi: 'desinfiointi',
-  kosteat_tilat: 'kosteat tilat',
 };
 
 /** The union of skills the tasks need, without duplicates, in task order. */

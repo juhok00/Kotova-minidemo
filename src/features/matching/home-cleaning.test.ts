@@ -13,7 +13,8 @@ import {
 
 // The same literal lists are asserted against the SQL functions in
 // supabase/tests/09_home_cleaning.test.sql, so TypeScript and the database cannot drift apart.
-const EXPECTED_SKILLS = ['perus', 'ikkunat', 'lattiat', 'keittio', 'desinfiointi', 'kosteat_tilat'];
+// Plan 012 removed 'ikkunat' and 'kosteat_tilat': home tasks and window washing are basic.
+const EXPECTED_SKILLS = ['perus', 'lattiat', 'keittio', 'desinfiointi'];
 const EXPECTED_TASKS = [
   'perussiivous',
   'ikkunanpesu',
@@ -70,10 +71,11 @@ describe('tasksForSiteKind', () => {
     expect([...tasksForSiteKind('toimitila')]).toEqual(BUSINESS_TASKS);
   });
 
-  it('AC2: the new home tasks need kosteat_tilat, keittio and perus', () => {
-    expect(TASK_SKILLS.kylpyhuone_sauna).toBe('kosteat_tilat');
-    expect(TASK_SKILLS.uuni_jaakaappi).toBe('keittio');
+  it('AC2 (changed by plan 012): every home task and window washing need only perus', () => {
+    expect(TASK_SKILLS.kylpyhuone_sauna).toBe('perus');
+    expect(TASK_SKILLS.uuni_jaakaappi).toBe('perus');
     expect(TASK_SKILLS.kaappien_sisapinnat).toBe('perus');
+    expect(TASK_SKILLS.ikkunanpesu).toBe('perus');
   });
 });
 

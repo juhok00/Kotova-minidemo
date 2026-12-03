@@ -84,15 +84,16 @@ describe('AC1: scoreParts on ranked candidates', () => {
     const near = result.nearMatches.find((c) => c.workerId === 'near');
     expect(near).toBeDefined();
     expect(near!.scoreParts).toHaveLength(4);
-    expect(near!.scoreParts[1]).toMatchObject({ key: 'familiarity', points: 30 });
+    // One earlier visit: a quarter of the 30 familiarity points (plan 012).
+    expect(near!.scoreParts[1]).toMatchObject({ key: 'familiarity', points: 8 });
     expect(sum(near!)).toBe(near!.score);
   });
 
-  it('AC1: familiarity, continuity and reserve are all or nothing with Finnish texts', () => {
+  it('AC1: continuity and reserve are all or nothing, familiarity scales with visits (plan 012), Finnish texts', () => {
     const req = request({ urgency: 'advance', currentWorkerId: 'current' });
     const workers = mixedWorkers();
     const familiar = find(req, workers, 'familiar').scoreParts;
-    expect(familiar[1]).toMatchObject({ points: 30 });
+    expect(familiar[1]).toMatchObject({ points: 8 });
     expect(familiar[1].text).toMatch(/^Kohde tuttu/);
     expect(
       find(req, workers, 'plain')
@@ -123,12 +124,16 @@ describe('AC1: scoreParts on ranked candidates', () => {
   it('AC1: a cleaner with free contract hours gets fairness points with the free share in the text', () => {
     const part = find(request(), [worker({ id: 'p' })], 'p').scoreParts[0];
     expect(part.points).toBeGreaterThan(0);
-    expect(part.text).toMatch(/^Tasapuolisuus: sopimustunneista vapaana \d+ % tällä viikolla$/);
+    // Plan 012 renamed fairness to "Vapaata työaikaa" and added the hours to its text.
+    expect(part.text).toMatch(
+      /^Tällä viikolla \d+(,\d)?\/\d+(,\d)? h käytetty ennen tätä vuoroa, \d+ % vapaana$/,
+    );
   });
 });
 
 describe('AC3: seed scenario 3 shape (short notice, familiar reserve volunteer, not current)', () => {
-  it('AC3: reserve 30/30, familiarity 20/20, continuity 0/40, fairness 0/10, total 50', () => {
+  // Plan 012: one earlier visit gives a quarter of the 20 familiarity points.
+  it('AC3: reserve 30/30, familiarity 5/20, continuity 0/40, fairness 0/10, total 35', () => {
     const laura = worker({ id: 'laura', reserveSlots: reserve, shifts: [pastVisit] });
     const c = find(
       request({ urgency: 'short_notice', currentWorkerId: 'other' }),
@@ -137,11 +142,11 @@ describe('AC3: seed scenario 3 shape (short notice, familiar reserve volunteer, 
     );
     expect(c.scoreParts.map((p) => [p.key, p.points, p.max])).toEqual([
       ['fairness', 0, 10],
-      ['familiarity', 20, 20],
+      ['familiarity', 5, 20],
       ['continuity', 0, 40],
       ['reserve', 30, 30],
     ]);
     expect(c.scoreParts[0].text).toContain('ei lasketa varalla oleville');
-    expect(c.score).toBe(50);
+    expect(c.score).toBe(35);
   });
 });

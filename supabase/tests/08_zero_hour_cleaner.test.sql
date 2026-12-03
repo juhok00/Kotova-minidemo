@@ -19,8 +19,8 @@ begin
   return next results_eq(
     format($q$select name, contract_minutes_per_week, skills, qualifications
               from public.workers where id = %L$q$, v_oona),
-    $q$values ('Oona Rinne'::text, 0, array['perus', 'ikkunat']::text[], '{}'::text[])$q$,
-    p_label || ': Oona Rinne has a zero-hour contract, perus and ikkunat, no qualifications');
+    $q$values ('Oona Rinne'::text, 0, array['perus']::text[], '{}'::text[])$q$,
+    p_label || ': Oona Rinne has a zero-hour contract, perus only (plan 012), no qualifications');
   return next results_eq(
     format($q$select (lower(during) at time zone 'Europe/Helsinki'),
                      (upper(during) at time zone 'Europe/Helsinki')

@@ -12,12 +12,16 @@ language sql immutable as $$ select (p_day + p_time) at time zone 'Europe/Helsin
 create function pg_temp.local_time(p_ts timestamptz) returns time
 language sql immutable as $$ select (p_ts at time zone 'Europe/Helsinki')::time $$;
 
--- Task to skill, as described in the project plan (the TS map in 003 must match this).
+-- Task to skill, as described in the project plan (the TS map in 003 must match this). Since
+-- plan 012 window washing and the home tasks need only the basic skill.
 create function pg_temp.skills_for(p_tasks text[]) returns text[]
 language sql immutable as $$
   select coalesce(array_agg(distinct case t
     when 'perussiivous' then 'perus'
-    when 'ikkunanpesu' then 'ikkunat'
+    when 'ikkunanpesu' then 'perus'
+    when 'kylpyhuone_sauna' then 'perus'
+    when 'uuni_jaakaappi' then 'perus'
+    when 'kaappien_sisapinnat' then 'perus'
     when 'lattianhoito' then 'lattiat'
     when 'keittiosiivous' then 'keittio'
     when 'tehodesinfiointi' then 'desinfiointi' end), '{}')

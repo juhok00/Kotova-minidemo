@@ -205,10 +205,10 @@ describe('AC6: travel buffer between areas', () => {
 
 describe('AC7: skills and site qualifications', () => {
   it('AC7: names every missing skill (not overridable)', () => {
-    const req = request({ tasks: ['perussiivous', 'ikkunanpesu', 'keittiosiivous'] });
+    const req = request({ tasks: ['perussiivous', 'lattianhoito', 'keittiosiivous'] });
     const w = worker({ id: 'w', skills: ['perus'] });
     expect(check(req, w).violations).toEqual([
-      { code: 'missing_skill', overridable: false, text: 'Puuttuu taito: ikkunat, keittiö' },
+      { code: 'missing_skill', overridable: false, text: 'Puuttuu taito: lattiat, keittiö' },
     ]);
   });
 

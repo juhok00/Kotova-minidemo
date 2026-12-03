@@ -27,11 +27,42 @@ in Siivoojat. Builds on plan 011, which added `regular_visits`, the generator an
     explained in the line, not hidden in points).
 - **Supervisor pages:**
   - booking page (`/tyonjohto/varaukset/[id]`): a row "Vakiosiivooja" with the name and
-    recurrence, for example "Maija Korhonen (viikoittain)", or "Ei vakiosiivoojaa";
+    recurrence, for example "Maija Korhonen, viikoittain", or "Ei vakiosiivoojaa";
   - request page (`/tyonjohto/pyynnot/[id]`): the same row in the details;
   - Siivoojat: a column "Vakiokäynnit" with the number of regular visits the cleaner has, and
     "ei" when none (like the "Pätevyydet" column).
 - Customers see nothing new: the regular cleaner is supervisor-only, as all cleaner data.
+
+## Scope additions (approved by the user in chat, 2026-12-03, before the commit)
+- **Basic home tasks.** Every home task and window washing need only the basic skill `perus`:
+  `kylpyhuone_sauna`, `uuni_jaakaappi`, `kaappien_sisapinnat` and `ikkunanpesu` map to `perus`
+  (the user: home cleaning tasks are basic cleaning, and window washing is basic too). The skills
+  `ikkunat` and `kosteat_tilat` are then required by nothing, so they are removed: from `SKILLS`,
+  `SKILL_LABELS`, `allowed_skills()`, every cleaner in the seed and in the database. Specialist
+  skills stay: `keittio` (Keittiösiivous, business kitchens), `lattiat` (Lattianhoito),
+  `desinfiointi` (Tehodesinfiointi). New migration
+  `supabase/migrations/20261203000002_basic_skills.sql` (removes the two values from
+  `workers.skills`, replaces `allowed_skills()` and `seed_demo` without them).
+- **Points as one stacked bar (option A).** The "i" panel on a candidate is replaced by a
+  stacked bar of the 100 points: one coloured segment per part, sized by its points, grey for
+  the points not earned, and a legend under it with every part as "<label> <points>/<max>".
+  Hovering or focusing a segment or a legend item shows that part's details: the label, points
+  and maximum, the detail text (for example hours used and free this week, the number of
+  earlier visits), and the weight's urgency ("enintään 40 pistettä, kun pyyntö on Ennakkoon").
+  Segments and legend items are keyboard-focusable; the details are also in the page text for
+  screen readers.
+- **"Tasapuolisuus" is renamed "Vapaata työaikaa"** everywhere in the UI. Its detail text says
+  the hours: "Tällä viikolla 6/30 h käytetty ennen tätä vuoroa, 80 % vapaana".
+- **"Kohde tuttu" scales with the number of earlier visits** (user, 2026-12-03): points =
+  weight x min(visits, 4) / 4, rounded, so 1 visit gives a quarter and 4 or more give full
+  points. The weights per urgency stay as they are (discussed and kept). The text says the
+  count and, below 4, that full points come from 4 visits.
+- **Collapsible supervisor sidebar** (user, 2026-12-03): on wide screens a small arrow button at
+  the top of the side menu collapses it to a narrow strip and opens it again; the arrow points
+  in (left) when the menu is open and out (right) when it is collapsed. The choice is kept in a
+  cookie, so it survives page loads without a flash. The sidebar is one window high and stays in
+  place while the main area scrolls, so "Palauta demodata" and "Kirjaudu ulos" are always in
+  view. Narrow screens keep the menu above the content, without the arrow.
 
 ## Out of scope
 - Showing the regular cleaner to the customer (privacy rule stays; backlog open question).
@@ -100,8 +131,8 @@ household expects).
 6. AC6: In the seed, a request on a home booking ranks that home's regular cleaner first when
    they fit (checked manually at the checkpoint, for example a move of Liisa Virtanen's Tuesday
    visit: Maija Korhonen first with the Vakiosiivooja line).
-7. AC7: The supervisor booking and request pages show "Vakiosiivooja: <name> (<recurrence
-   label>)" for a home with a regular visit (also on its one-off bookings) and
+7. AC7: The supervisor booking and request pages show "Vakiosiivooja: <name>, <recurrence
+   label>" (for example "Maija Korhonen, kuukausittain (4 viikon välein)") for a home with a regular visit (also on its one-off bookings) and
    "Ei vakiosiivoojaa" for a business site.
 8. AC8: Siivoojat has a "Vakiokäynnit" column: Maija Korhonen 3, Ville Nieminen 3, Hanna Lehto
    1, Elina Harju 1, everyone else "ei".
@@ -109,6 +140,29 @@ household expects).
    queries do not select `regular_visits`).
 10. AC10: All new UI text is Finnish, no emojis; lint, typecheck, unit tests, pgTAP and the
     build pass.
+11. AC11: `TASK_SKILLS` maps perussiivous, kylpyhuone_sauna, uuni_jaakaappi,
+    kaappien_sisapinnat and ikkunanpesu to `perus`, lattianhoito to `lattiat`, keittiosiivous to
+    `keittio`, tehodesinfiointi to `desinfiointi`; `SKILLS` is exactly perus, lattiat, keittio,
+    desinfiointi, equal to `allowed_skills()`; after `reset_demo()` no cleaner has `ikkunat` or
+    `kosteat_tilat`, and every cleaner still has `perus`.
+12. AC12: The four seed scenarios keep their expected winners (existing scenario tests pass,
+    with only their skill fixtures updated for the removed skills).
+13. AC13: A candidate's points show as one bar whose coloured segments have widths equal to the
+    part points (out of 100), with a legend "<label> <points>/<max>" for all four parts in the
+    order Vapaata työaikaa, Kohde tuttu, Nykyinen siivooja, Varalla; hovering or focusing a
+    segment or legend item shows the part's details; parts with 0 points have no segment but
+    keep their legend item.
+14. AC14: The fairness part is labelled "Vapaata työaikaa" and its text gives the hours used
+    before the new shift and the contract hours with the free share, for example "Tällä viikolla
+    6/30 h käytetty ennen tätä vuoroa, 80 % vapaana"; reserve volunteers and zero-hour cleaners
+    keep a text that says why they get no points; no UI text says "Tasapuolisuus".
+15. AC15: Familiarity points are `round(weight * min(visits, 4) / 4)`: 0 visits 0, 1 visit 25 %
+    of the weight, 2 visits 50 %, 3 visits 75 %, 4 or more the full weight, in every urgency
+    tier; the part text starts with "Kohde tuttu" and gives the count.
+16. AC16: On a wide screen the supervisor sidebar has an arrow button (aria-expanded, Finnish
+    aria-label) that collapses and opens it; collapsed, only the strip with the arrow shows and
+    the main area gets the width; the state survives a page load. The sidebar does not scroll
+    with the page: its bottom buttons stay visible while a long page scrolls.
 
 ## Test plan
 | AC | Test type | Edge cases |
@@ -120,6 +174,11 @@ household expects).
 | AC5 | unit (`context.test.ts`) | with and without a regular cleaner |
 | AC6, AC7, AC8, AC9 | manual at the checkpoint | home one-off booking; business site |
 | AC10 | review | |
+
+AC11 and AC12: unit (`TASK_SKILLS`, `SKILLS`) and pgTAP (`allowed_skills()`, no cleaner with the
+removed skills after a reset; existing 05 and 08 with updated skill literals). AC13 and AC14:
+unit for the texts and for any pure helper that computes segment widths; the hover by hand at the
+checkpoint.
 
 Mutation checks (core logic only): remove the regular-first step in the eligible sort; drop the
 regular-first step in the near-match sort; make `pickRegularCleaner` ignore the own visit.
@@ -138,10 +197,62 @@ regular-first step in the near-match sort; make `pickRegularCleaner` ignore the 
 
 ## Deviations
 <!-- Phase 2: any change from the approved plan, and why. -->
+- The regular cleaner text is "<name>, <recurrence label>" instead of "<name> (<recurrence
+  label>)": the monthly label "kuukausittain (4 viikon välein)" already has brackets, and nested
+  brackets read badly. AC7 is updated.
+- The rows-to-cleaner helpers also live in `features/matching/regular.ts`
+  (`parseRegularVisit`, `regularCleanerFromRows`, `REGULAR_VISIT_COLUMNS`), so the booking and
+  request queries share one reader.
+- The Siivoojat count query is `getRegularVisitCounts()` in a new `features/cleaners/queries.ts`.
+- Scope additions AC11 to AC16 were asked for by the user during the implementation and
+  approved in chat (see "Scope additions"). The "i" panel (`ScoreInfo`) is replaced by
+  `ScoreBar`. The sidebar collapse also animates (column width and menu opacity, off with
+  reduced motion), asked for at the checkpoint.
 
 ## Handoff to test session
 <!-- Phase 2: public interface only (routes, components, exported functions, how to run the app).
      No internal reasoning. Also list existing tests that were changed and why. -->
+**Pure TypeScript (`@/features/matching`):**
+- `pickRegularCleaner(ownVisit: RegularVisitRef | null, siteVisits: RegularVisitRef[])` gives
+  `RegularCleaner | null` (`{ workerId, name, recurrence }`); `RegularVisitRef = { id, workerId,
+  workerName, recurrence, startsOn ('YYYY-MM-DD') }`.
+- `parseRegularVisit(row)`, `regularCleanerFromRows(ownRow, siteRows)` (rows `{ id, worker_id,
+  recurrence, starts_on, worker: { name } }`), `REGULAR_VISIT_COLUMNS`.
+- `regularCleanerText(cleaner)` ("Maija Korhonen, viikoittain"),
+  `regularCleanerLine(recurrence, eligible)` ("Vakiosiivooja: viikoittain, aina ensimmäisenä" /
+  "Vakiosiivooja: viikoittain").
+- `MatchRequest.regularCleaner?: { workerId, recurrence } | null`; `rankCandidates` applies the
+  ordering rule.
+- `SKILLS` = perus, lattiat, keittio, desinfiointi; `TASK_SKILLS` per AC11.
+- `scoreParts`: familiarity per AC15 (`FULL_FAMILIARITY_VISITS = 4`); fairness label
+  `SCORE_PART_LABELS.fairness = 'vapaata työaikaa'` and texts per AC14.
+
+**Other:** `buildMatchRequest` (`@/features/assignment`) fills `regularCleaner` from
+`RequestDetail.regularCleaner`; `BookingDetail.regularCleaner`; `getRegularVisitCounts()` and
+`CleanerTable` prop `regularVisitCounts` (`@/features/cleaners`); `ScoreBar` (assignment
+components); `SupervisorShell`, `SIDEBAR_COOKIE = 'supervisor_sidebar'`,
+`isSidebarCollapsed(value)` (true only for `'collapsed'`) in `@/features/supervisor`.
+
+**Database:** migration `20261203000002_basic_skills.sql` (removes `ikkunat` and `kosteat_tilat`
+from `workers.skills`, narrows `allowed_skills()`, replaces `seed_demo` with the new skill
+arrays). No other schema change.
+
+**Run:** `npm run db:reset`, `npm run dev`, log in as "Työvuorosuunnittelija". A home request
+for manual checks can be sent as "Kotiasiakas".
+
+**Existing tests changed (deliberate, plan 012 changes the behaviour they covered):**
+- Removed skills from fixtures: `matching/__tests__/fixtures.ts`, `supervisor/dashboard.test.ts`,
+  `assignment/context.test.ts` (also its unknown-skill filter case now uses `keittio`),
+  `matching/scenarios.test.ts` (Timo, Laura, Elina skills as in the seed),
+  `matching/constraints.test.ts` (missing-skill case now uses lattianhoito).
+- `matching/home-cleaning.test.ts` (011): `EXPECTED_SKILLS` and the home task skill case.
+- `matching/scoring.test.ts`: fairness text regex (AC14); familiarity points 8 and 5 for one
+  visit (AC15) in three cases, scenario 3 shape total 35.
+- `matching/rank.test.ts`: the weight cases and the familiarity case (one visit = a quarter).
+- `assignment/context.test.ts`, `supervisor/dashboard.test.ts`: `regularCleaner: null` in the
+  `RequestDetail` fixtures.
+- pgTAP: `05_seed_scenarios` (`skills_for` mirror: window washing and home tasks need perus),
+  `08_zero_hour_cleaner` (Oona has perus only), `09_home_cleaning` (`allowed_skills()` list).
 
 ## Test cases
 <!-- Phase 3: list written from the acceptance criteria BEFORE reading the implementation. -->

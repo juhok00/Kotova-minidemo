@@ -107,21 +107,13 @@ const WORKERS: WorkerData[] = [
       s('s2', 'office', '12-02', '12:00', '14:00'),
     ],
   }),
-  w(
-    'timo',
-    'Timo Niemi',
-    ['perus', 'ikkunat'],
-    ['tyoturvallisuuskortti'],
-    2250,
-    days(7, '07:00', '23:00'),
-    {
-      shifts: [
-        s('s3', 'espoo', '12-02', '13:00', '15:00'),
-        s('s3-next', 'warehouse', '12-02', '16:15', '18:15'),
-      ],
-    },
-  ),
-  w('laura', 'Laura Salo', ['perus', 'ikkunat', 'lattiat'], [], 1200, days(5, '08:00', '16:00'), {
+  w('timo', 'Timo Niemi', ['perus'], ['tyoturvallisuuskortti'], 2250, days(7, '07:00', '23:00'), {
+    shifts: [
+      s('s3', 'espoo', '12-02', '13:00', '15:00'),
+      s('s3-next', 'warehouse', '12-02', '16:15', '18:15'),
+    ],
+  }),
+  w('laura', 'Laura Salo', ['perus', 'lattiat'], [], 1200, days(5, '08:00', '16:00'), {
     reserveSlots: [r('12-02', '12:00', '18:00')],
     shifts: ['11-30', '12-01', '12-03', '12-04'].map((day) =>
       s(`fill-l-${day}`, 'espoo', day, '08:00', '13:30'),
@@ -130,7 +122,7 @@ const WORKERS: WorkerData[] = [
   w(
     'elina',
     'Elina Harju',
-    ['perus', 'ikkunat', 'desinfiointi'],
+    ['perus', 'desinfiointi'],
     ['rokotussuoja_48'],
     2250,
     days(7, '07:00', '22:00'),

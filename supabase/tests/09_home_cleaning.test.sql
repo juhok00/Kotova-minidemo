@@ -8,7 +8,7 @@ select plan(41);
 -- AC1: the SQL vocabularies are the same literal lists as in home-cleaning.test.ts.
 -- ---------------------------------------------------------------------------------------------
 select is(public.allowed_skills(),
-  array['perus', 'ikkunat', 'lattiat', 'keittio', 'desinfiointi', 'kosteat_tilat'],
+  array['perus', 'lattiat', 'keittio', 'desinfiointi'],
   'AC1: allowed_skills() in order');
 select is(public.allowed_tasks(),
   array['perussiivous', 'ikkunanpesu', 'lattianhoito', 'keittiosiivous', 'tehodesinfiointi',

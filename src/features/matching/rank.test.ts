@@ -102,10 +102,11 @@ describe('AC10: scores', () => {
     shifts: [mondayShift(600)],
   });
 
+  // Plan 012: familiarity scales with visits; one earlier visit gives a quarter of its weight.
   it.each([
-    ['advance', 30 + 20 + 10, 20],
-    ['short_notice', 20 + 40 + 30, 5],
-    ['in_progress', 20 + 40 + 30, 5],
+    ['advance', 8 + 20 + 10, 20],
+    ['short_notice', 5 + 40 + 30, 5],
+    ['in_progress', 5 + 40 + 30, 5],
   ] as const)('AC10: %s weights', (urgency, curScore, halfScore) => {
     const req = request({ urgency, currentWorkerId: 'cur' });
     expect(find(req, [allButFairness, halfFairness], 'cur').score).toBe(curScore);
@@ -132,7 +133,8 @@ describe('AC10: scores', () => {
       'S2',
     );
     expect(find(request(), [worker({ id: 'w', shifts: [future, otherSite] })], 'w').score).toBe(40);
-    expect(find(request(), [worker({ id: 'w', shifts: [pastVisit(1)] })], 'w').score).toBe(70);
+    // 40 fairness + a quarter of 30 familiarity for one visit (plan 012).
+    expect(find(request(), [worker({ id: 'w', shifts: [pastVisit(1)] })], 'w').score).toBe(48);
   });
 
   it('AC10: a reserve volunteer gets no fairness and a high week total does not lower them', () => {

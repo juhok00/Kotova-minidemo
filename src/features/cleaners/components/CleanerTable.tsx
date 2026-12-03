@@ -31,7 +31,14 @@ function HoursBar({ cleaner }: { cleaner: CleanerOverview }) {
   );
 }
 
-export function CleanerTable({ cleaners }: { cleaners: readonly CleanerOverview[] }) {
+export function CleanerTable({
+  cleaners,
+  regularVisitCounts,
+}: {
+  cleaners: readonly CleanerOverview[];
+  /** Regular visits (vakiokäynnit) per worker id; a missing id means none. */
+  regularVisitCounts: ReadonlyMap<string, number>;
+}) {
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
       <table className="w-full text-left text-sm">
@@ -48,6 +55,9 @@ export function CleanerTable({ cleaners }: { cleaners: readonly CleanerOverview[
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
               Sopimus
+            </th>
+            <th scope="col" className="px-4 py-3 font-medium">
+              Vakiokäynnit
             </th>
             <th scope="col" className="w-52 px-4 py-3 font-medium">
               Tunnit tällä viikolla
@@ -86,6 +96,9 @@ export function CleanerTable({ cleaners }: { cleaners: readonly CleanerOverview[
                 ) : (
                   `${formatHours(cleaner.contractMinutesPerWeek)} h/vko`
                 )}
+              </td>
+              <td className="px-4 py-3">
+                {regularVisitCounts.get(cleaner.id) ?? <span className="text-slate-500">ei</span>}
               </td>
               <td className="px-4 py-3">
                 <HoursBar cleaner={cleaner} />

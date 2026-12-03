@@ -1,5 +1,10 @@
 import { formatTasks } from '@/features/bookings';
-import { QUALIFICATION_HINTS, QUALIFICATION_SHORT_LABELS, serviceLabel } from '@/features/matching';
+import {
+  QUALIFICATION_HINTS,
+  QUALIFICATION_SHORT_LABELS,
+  regularCleanerText,
+  serviceLabel,
+} from '@/features/matching';
 import { HintTag } from '@/shared/ui';
 import { formatHelsinkiDateTime } from '@/shared/time';
 import { describeRequest } from '../rules';
@@ -41,6 +46,9 @@ export function RequestDetails({ detail }: { detail: RequestDetail }) {
         </Row>
         <Row label="Nykyiset tehtävät">{formatTasks(detail.booking.tasks)}</Row>
         <Row label="Nykyinen siivooja">{detail.currentWorker?.name ?? 'Ei määrätty'}</Row>
+        <Row label="Vakiosiivooja">
+          {detail.regularCleaner ? regularCleanerText(detail.regularCleaner) : 'Ei vakiosiivoojaa'}
+        </Row>
         <Row label="Pyydetty muutos">
           <ul>
             {describeRequest(detail).map((line) => (

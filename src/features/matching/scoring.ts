@@ -1,4 +1,5 @@
 import type { WorkerEvaluation } from './constraints';
+import { formatHours } from './explain';
 import type { ScorePart, ScorePartKey, UrgencyTier } from './types';
 
 export type ScoreWeights = {
@@ -29,31 +30,51 @@ function fairnessShare(evaluation: WorkerEvaluation): number {
   return Math.max(0, 1 - evaluation.weekMinutesBefore / contract);
 }
 
-/** Short Finnish names of the parts, for the weights line ("tasapuolisuus 40, ..."). */
+/**
+ * Short Finnish names of the parts. Fairness is shown as "vapaata työaikaa": what it measures
+ * (contract hours still free this week), which is how the work gets spread fairly.
+ */
 export const SCORE_PART_LABELS: Readonly<Record<ScorePartKey, string>> = {
-  fairness: 'tasapuolisuus',
+  fairness: 'vapaata työaikaa',
   familiarity: 'kohde tuttu',
   continuity: 'nykyinen siivooja',
   reserve: 'varalla',
 };
 
 function fairnessText(evaluation: WorkerEvaluation): string {
-  if (evaluation.inReserve) return 'Tasapuolisuus: ei lasketa varalla oleville';
+  if (evaluation.inReserve) return 'Pisteitä ei lasketa varalla oleville (suostumus lisätyöhön)';
+  const contract = evaluation.worker.contractMinutesPerWeek;
+  if (contract <= 0) return 'Nollatuntisopimus: ei sopimustunteja, joista olisi vapaana';
   const percent = Math.round(fairnessShare(evaluation) * 100);
-  return `Tasapuolisuus: sopimustunneista vapaana ${percent} % tällä viikolla`;
+  return (
+    `Tällä viikolla ${formatHours(evaluation.weekMinutesBefore)}/${formatHours(contract)} h ` +
+    `käytetty ennen tätä vuoroa, ${percent} % vapaana`
+  );
+}
+
+/** Earlier visits that give full familiarity points; fewer give a share (1 visit a quarter). */
+export const FULL_FAMILIARITY_VISITS = 4;
+
+/** Share of the familiarity weight, 0 to 1: one visit counts, but several count more. */
+function familiarityShare(pastVisits: number): number {
+  return Math.min(pastVisits, FULL_FAMILIARITY_VISITS) / FULL_FAMILIARITY_VISITS;
 }
 
 function familiarityText(pastVisits: number): string {
   if (pastVisits === 0) return 'Kohde ei tuttu';
-  return pastVisits === 1
-    ? 'Kohde tuttu (1 aiempi käynti)'
-    : `Kohde tuttu (${pastVisits} aiempaa käyntiä)`;
+  const count =
+    pastVisits === 1
+      ? 'Kohde tuttu (1 aiempi käynti)'
+      : `Kohde tuttu (${pastVisits} aiempaa käyntiä)`;
+  return pastVisits < FULL_FAMILIARITY_VISITS
+    ? `${count}, täydet pisteet ${FULL_FAMILIARITY_VISITS} käynnistä`
+    : count;
 }
 
 /**
  * How the score is made up, always in the order fairness, familiarity, continuity, reserve.
- * Points are integers; only fairness can be a fraction before rounding, so the sum of the parts
- * equals rounding the unrounded total.
+ * Points are integers: fairness and familiarity are rounded each on their own, and the score is
+ * the sum of the rounded parts.
  */
 export function scoreParts(evaluation: WorkerEvaluation, urgency: UrgencyTier): ScorePart[] {
   const weights = SCORE_WEIGHTS[urgency];
@@ -66,7 +87,7 @@ export function scoreParts(evaluation: WorkerEvaluation, urgency: UrgencyTier): 
     },
     {
       key: 'familiarity',
-      points: evaluation.pastVisits > 0 ? weights.familiarity : 0,
+      points: Math.round(weights.familiarity * familiarityShare(evaluation.pastVisits)),
       max: weights.familiarity,
       text: familiarityText(evaluation.pastVisits),
     },
